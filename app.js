@@ -229,7 +229,8 @@ const avatarRoot = 'assets/avatar/';
 const avatarParts = {
   hair: {
     label: '머리', field: 'avatarHair', items: [
-      { id: 'brown-bob', label: '갈색 단발', image: 'hair/머리_갈색단발_앞.png', backImage: 'hair/머리_갈색단발_뒤.png' }
+      { id: 'brown-bob', label: '갈색 단발', image: 'hair/머리_갈색단발_앞.png', backImage: 'hair/머리_갈색단발_뒤.png' },
+      { id: 'brown-short', label: '갈색 짧은 머리', image: 'hair/머리_갈색짧은머리.png', price: 3 }
     ]
   },
   face: {

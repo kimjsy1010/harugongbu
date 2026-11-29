@@ -355,6 +355,7 @@
   height: auto;
 }
 .game-item-art.sprite-hair > img { width: 102%; transform: translate(-50%, -24.6%); }
+.game-item-art.sprite-hair > img[data-avatar-item="brown-short"] { width: 126%; transform: translate(-50%, -18.9%); }
 .game-item-art.sprite-face > img { width: 238%; transform: translate(-50%, -30.5%); }
 .game-item-art.sprite-top > img { width: 175%; transform: translate(-50%, -56.25%); }
 .game-item-art.sprite-bottom > img { width: 215%; transform: translate(-50%, -71.7%); }
