@@ -270,7 +270,11 @@ const avatarParts = {
   face: {
     label: '얼굴', field: 'avatarFace', items: [
       { id: 'smile', label: '기본 미소', image: 'face/얼굴_기본미소.png' },
-      { id: 'wink', label: '윙크', image: 'face/얼굴_윙크.png' }
+      { id: 'wink', label: '윙크', image: 'face/얼굴_윙크.png' },
+      { id: 'big-laugh', label: '활짝 웃음', image: 'face/얼굴_활짝웃음.png', price: 100 },
+      { id: 'surprised', label: '깜짝 놀람', image: 'face/얼굴_깜짝놀람.png', price: 100 },
+      { id: 'pout', label: '뾰로통', image: 'face/얼굴_뾰로통.png', price: 100 },
+      { id: 'sleepy', label: '졸린 표정', image: 'face/얼굴_졸린표정.png', price: 100 }
     ]
   },
   top: {
