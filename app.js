@@ -260,11 +260,11 @@ const avatarParts = {
   hair: {
     label: '머리', field: 'avatarHair', items: [
       { id: 'brown-bob', label: '갈색 단발', image: 'hair/머리_갈색단발_앞.png', backImage: 'hair/머리_갈색단발_뒤.png', group: 'girl', price: 0 },
-      { id: 'pigtails', label: '양갈래', image: 'hair/머리_양갈래.png', group: 'girl', price: 3 },
-      { id: 'bun', label: '올림머리', image: 'hair/머리_올림머리.png', group: 'girl', price: 3 },
+      { id: 'pigtails', label: '양갈래', image: 'hair/머리_양갈래.png', group: 'girl', price: 60 },
+      { id: 'bun', label: '올림머리', image: 'hair/머리_올림머리.png', group: 'girl', price: 60 },
       { id: 'brown-short', label: '갈색 짧은 머리', image: 'hair/머리_갈색짧은머리.png', group: 'boy', price: 0 },
-      { id: 'sport', label: '스포츠 머리', image: 'hair/머리_스포츠.png', group: 'boy', price: 3 },
-      { id: 'curly', label: '갈색 곱슬머리', image: 'hair/머리_갈색곱슬머리.png', group: 'boy', price: 3 }
+      { id: 'sport', label: '스포츠 머리', image: 'hair/머리_스포츠.png', group: 'boy', price: 60 },
+      { id: 'curly', label: '갈색 곱슬머리', image: 'hair/머리_갈색곱슬머리.png', group: 'boy', price: 60 }
     ]
   },
   face: {
@@ -277,8 +277,8 @@ const avatarParts = {
     label: '상의', field: 'avatarTop', items: [
       { id: 'pink', label: '분홍 반팔', image: 'tops/상의_분홍반팔티셔츠.png' },
       { id: 'blue', label: '하늘색 반팔', image: 'tops/상의_하늘색반팔티셔츠.png' },
-      { id: 'mint', label: '민트색 반팔', image: 'tops/상의_하늘색반팔티셔츠.png', price: 3 },
-      { id: 'lavender', label: '연보라색 반팔', image: 'tops/상의_하늘색반팔티셔츠.png', price: 5 }
+      { id: 'mint', label: '민트색 반팔', image: 'tops/상의_하늘색반팔티셔츠.png', price: 60 },
+      { id: 'lavender', label: '연보라색 반팔', image: 'tops/상의_하늘색반팔티셔츠.png', price: 100 }
     ]
   },
   bottom: {
