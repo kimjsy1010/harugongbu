@@ -287,7 +287,11 @@ const avatarParts = {
   },
   bottom: {
     label: '하의', field: 'avatarBottom', items: [
-      { id: 'cream-shorts', label: '크림색 반바지', image: 'bottoms/하의_크림색반바지.png' }
+      { id: 'cream-shorts', label: '크림색 반바지', image: 'bottoms/하의_크림색반바지.png', group: 'shared' },
+      { id: 'navy-pleated-skirt', label: '남색 주름치마', image: 'bottoms/하의_남색주름치마.png', group: 'girl', price: 100 },
+      { id: 'lavender-denim-shorts', label: '연보라 데님 반바지', image: 'bottoms/하의_연보라데님반바지.png', group: 'girl', price: 100 },
+      { id: 'khaki-cargo-shorts', label: '카키 카고 반바지', image: 'bottoms/하의_카키카고반바지.png', group: 'boy', price: 100 },
+      { id: 'navy-joggers', label: '남색 조거 팬츠', image: 'bottoms/하의_남색조거팬츠.png', group: 'boy', price: 100 }
     ]
   },
   shoes: {
@@ -548,7 +552,7 @@ function itemTile(child, category, item, { selected, label = '', disabled = fals
 
 function gameItemGrid(part, items, renderTile) {
   const grid = entries => `<div class="game-items">${entries.map(renderTile).join('')}</div>`;
-  if (part !== 'hair' && part !== 'top') return grid(items);
+  if (!['hair', 'top', 'bottom'].includes(part)) return grid(items);
   return [['girl', '여아 스타일'], ['boy', '남아 스타일'], ['shared', '공용 스타일']].map(([group, title]) => {
     const styles = items.filter(item => item.group === group);
     if (!styles.length) return '';
