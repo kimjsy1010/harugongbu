@@ -30,7 +30,8 @@ function applies(t,date){return t.type==='once'?t.date===date:date>=t.start&&(!t
 function keyFor(taskId,date){return `${date}_${taskId}`;}
 function isComplete(record){return !!record&&record.completed!==false;}
 function done(taskId,date){return isComplete(state.checks[keyFor(taskId,date)]);}
-function starBalance(child){return Number.isSafeInteger(child?.stars)&&child.stars>=0?child.stars:0;}
+function starTotal(child){return Number.isSafeInteger(child?.stars)?child.stars:0;}
+function starBalance(child){return Math.max(0,starTotal(child));}
 function count(childId,dates){let total=0,complete=0;for(const date of dates){for(const t of tasksFor(childId,date)){total++;if(done(t.id,date))complete++;}}return {total,complete,pct:total?Math.round(complete/total*100):0};}
 function bar(pct){return `<div class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}" aria-label="학습 달성률"><span style="width:${pct}%"></span></div>`;}
 function selectedChild(){return state.children.find(c=>c.id===state.childId);}
@@ -81,12 +82,18 @@ async function updateChild(id, fields) {
   return fb.updateDoc(cloudPath('children', id), fields);
 }
 
-function checkChange(task, date, previous, completed) {
+function wasStarAwarded(check) {
+  // Older rewarded checks used a boolean completed flag and kept the star on undo.
+  return check?.starAwarded ?? (typeof check?.completed === 'boolean');
+}
+
+function checkChange(child, task, date, previous, completed) {
   if (isComplete(previous) === completed) return null;
-  // A check record is retained after undo. Legacy records have already been completed.
+  const delta = (Number(completed) - Number(wasStarAwarded(previous))) * STARS_PER_TASK;
   return {
-    record: { taskId: task.id, childId: task.childId, date, completed },
-    earned: previous ? 0 : STARS_PER_TASK
+    record: { taskId: task.id, childId: task.childId, date, completed, starAwarded: completed },
+    delta,
+    stars: starTotal(child) + delta
   };
 }
 
@@ -98,11 +105,11 @@ async function saveTaskCheck(task, date, completed) {
       const currentTask = data.tasks.find(item => item.id === task.id);
       if (!child || currentTask?.childId !== child.id || !applies(currentTask, date))
         throw new Error('학습 과제를 찾을 수 없습니다.');
-      const change = checkChange(task, date, data.checks[key], completed);
-      if (!change) return 0;
+      const change = checkChange(child, task, date, data.checks[key], completed);
+      if (!change) return null;
       data.checks[key] = change.record;
-      if (change.earned) child.stars = starBalance(child) + change.earned;
-      return change.earned;
+      if (change.delta) child.stars = change.stars;
+      return change;
     });
   }
   const checkRef = cloudPath('checks', key);
@@ -115,12 +122,11 @@ async function saveTaskCheck(task, date, completed) {
     const currentTask = taskDoc.data();
     if (!childDoc.exists() || currentTask?.childId !== task.childId || !applies(currentTask, date))
       throw new Error('학습 과제를 찾을 수 없습니다.');
-    const change = checkChange(task, date, checkDoc.data(), completed);
-    if (!change) return 0;
+    const change = checkChange(childDoc.data(), task, date, checkDoc.data(), completed);
+    if (!change) return null;
     transaction.set(checkRef, change.record);
-    if (change.earned)
-      transaction.update(childRef, { stars: starBalance(childDoc.data()) + change.earned });
-    return change.earned;
+    if (change.delta) transaction.update(childRef, { stars: change.stars });
+    return change;
   });
 }
 
@@ -136,9 +142,9 @@ async function toggle(taskId, date) {
   const completed = !done(taskId, date);
   pendingChecks.add(key);
   render();
+  let change;
   try {
-    const earned = await saveTaskCheck(task, date, completed);
-    if (earned) notify(`별 ${earned}개를 받았어요!`);
+    change = await saveTaskCheck(task, date, completed);
   } catch (err) {
     notify('저장하지 못했어요. 다시 눌러 주세요.');
     console.error(err);
@@ -146,16 +152,66 @@ async function toggle(taskId, date) {
     pendingChecks.delete(key);
     render();
   }
+  if (change?.delta && state.view === 'child' && state.childId === task.childId)
+    showStarChange(taskId, date, change);
+}
+
+function taskStarBadge(delta) {
+  return `<span class="task-star${delta < 0 ? ' task-star-deduction' : ''}" aria-hidden="true">${delta > 0 ? '+' : '−'}${Math.abs(delta)} ★</span>`;
+}
+
+function showStarChange(taskId, date, { delta, stars }) {
+  const row = Array.from(app.querySelectorAll('.daily-task[data-action="toggle"]'))
+    .find(button => button.dataset.id === taskId && button.dataset.date === date);
+  if (row) {
+    if (delta < 0) row.querySelector('.task-star')?.remove();
+    if (!row.querySelector('.task-star')) row.insertAdjacentHTML('beforeend', taskStarBadge(delta));
+    const badge = row.querySelector('.task-star');
+    badge.classList.add('star-change-pop');
+    if (delta < 0) setTimeout(() => badge.remove(), 2200);
+  }
+  app.querySelector('.room-actions .star-balance')?.classList.add('star-change-pop');
+  if (delta > 0) notify(stars <= 0 ? '받은 별로 먼저 사용한 별을 채웠어요.' : `별 ${delta}개를 받았어요! ★`);
+  else notify(stars < 0 ? '사용한 별은 다음에 모을 때 차감돼요.' : `완료를 취소해 별 ${Math.abs(delta)}개가 줄었어요.`);
 }
 function render(){nav.innerHTML=state.mode?`<span class="mode">${state.mode==='demo'?'데모 모드':'Google 연결'}</span><button data-action="home">홈</button><button data-action="admin">부모 관리</button><button data-action="logout">로그아웃</button>`:'';if(state.view==='login')return renderLogin();if(state.view==='loading'){app.innerHTML='<div class="loading">학습 정보를 불러오는 중...</div>';return;}if(state.view==='home')return renderHome();if(state.view==='admin')return renderAdmin();if(!selectedChild()){state.view='home';return renderHome();}if(state.view==='child')return renderChild();if(state.view==='plans')return renderPlans();if(Object.hasOwn(gamePages,state.view))return renderGameView();}
 function renderLogin(){app.innerHTML=`<div class="login"><section class="login-card"><span class="brand-mark">✓</span><h1>하루공부</h1><p>오늘 할 공부를 한눈에 보고<br>하나씩 체크하며 성장해요.</p><button class="btn" data-action="google" ${!configured||!authReady||!fb?'disabled':''}><span class="google">G</span>Google로 시작하기</button><button class="btn primary" data-action="demo">데모로 체험하기</button><p class="fine">${configured?'데모 데이터는 이 브라우저에만 저장됩니다.':'Firebase 설정 전에는 데모로 체험할 수 있어요.<br>데모 데이터는 이 브라우저에만 저장됩니다.'}</p></section></div>`;}
 function renderHome(){const date=today();app.innerHTML=`<div class="wrap"><div class="intro"><small>${parse(date).getFullYear()}년 ${dateLabel(date)}</small><h1>누구의 공부를 시작할까요?</h1><p>나의 공부방을 선택하고 오늘 할 일을 확인해요.</p></div><div class="children">${state.children.map(c=>{let n=count(c.id,[date]);return `<button class="child-card" data-action="child" data-id="${e(c.id)}">${profileImage(c, 'portrait')}<div class="card-profile"><h2>${e(c.name)}</h2>${starBadge(c)}</div><p class="muted">${e(c.grade||'나의 공부방')}</p><div class="row"><strong>오늘의 공부</strong><strong>${n.complete}/${n.total}</strong></div>${bar(n.pct)}<div class="card-bottom"><span>${n.total?n.pct+'% 달성':'오늘 계획 없음'}</span><span>공부방 열기 →</span></div></button>`;}).join('')||'<div class="empty">아직 등록된 아동이 없어요.<br><button class="btn primary" data-action="admin">아동 등록하기</button></div>'}</div></div>`;}
 function renderCalendar(c){const [y,m]=state.month.split('-').map(Number),first=`${state.month}-01`,start=monday(first),last=new Date(y,m,0,12).getDate(),end=shift(first,last-1);const days=[];let cursor=start;while(cursor<=end||dayIndex(cursor)!==0){days.push(cursor);cursor=shift(cursor,1);}return `<section class="panel"><div class="panel-head"><h2>월간 달력</h2><div class="month-nav"><button class="arrow" data-action="month" data-n="-1" aria-label="이전 달">‹</button><strong>${y}년 ${m}월</strong><button class="arrow" data-action="month" data-n="1" aria-label="다음 달">›</button></div></div><div class="calendar">${DAYS.map(d=>`<div class="weekday">${d}</div>`).join('')}${days.map(d=>{let n=count(c.id,[d]);const cls=[d.slice(0,7)!==state.month?'other':'',d===state.date?'selected':'',d===today()?'today':'',n.total? n.complete===n.total?'complete':n.complete?'partial':d<=today()?'pending':'':''].join(' ');return `<button class="day ${cls}" data-action="date" data-date="${d}" aria-pressed="${d===state.date}" aria-label="${dateLabel(d)}, ${n.complete}/${n.total} 완료"><span class="day-number">${parse(d).getDate()}</span><span class="day-status">${n.total?`${n.complete}/${n.total}`:'&nbsp;'}</span></button>`;}).join('')}</div><div class="legend"><span><i class="dot green"></i>모두 완료</span><span><i class="dot amber"></i>일부 완료</span><span><i class="dot gray"></i>미완료</span><button class="btn tiny ghost" data-action="today" style="margin-left:auto">오늘</button></div></section>`;}
-function renderDaily(c){
- const d=state.date,isToday=d===today(),future=d>today(),daily=count(c.id,[d]),tasks=tasksFor(c.id,d);
- const heading=isToday?'오늘의 공부':future?'학습 계획':'학습 기록';
- const description=isToday?'공부를 마친 뒤 하나씩 눌러 체크해요.':future?'아직 공부할 날짜가 아니에요. 계획만 볼 수 있어요.':'지난 날짜의 기록이에요. 오늘의 공부만 체크할 수 있어요.';
- return `<section class="panel daily-panel ${isToday?'':'daily-history'}"><div class="panel-head"><div><small>${dateLabel(d)}</small><h2>${heading}</h2><p>${description}</p></div><div class="actions"><span class="badge-count">${daily.complete}/${daily.total} 완료</span>${isToday?'':'<button class="btn tiny ghost" data-action="today">오늘로 돌아가기</button>'}</div></div>${tasks.length?`<div class="daily-list">${tasks.map(t=>{const checked=done(t.id,d),content=`<span class="check ${checked?'done':''}" aria-hidden="true">${isToday||checked?'✓':future?'예정':'미완료'}</span><span><span class="subject">${e(t.subject)}</span><span class="daily-title">${e(t.title)}</span>${isToday?'':`<span class="subject">${checked?'완료':future?'예정':'미완료'}</span>`}</span>`;return isToday?`<button class="daily-task ${checked?'complete':''}" data-action="toggle" data-id="${e(t.id)}" data-date="${d}" aria-pressed="${checked}" ${pendingChecks.has(keyFor(t.id,d))?'disabled':''}>${content}</button>`:`<div class="daily-task ${checked?'complete':''}">${content}</div>`;}).join('')}</div>${bar(daily.pct)}`:'<div class="empty">이날은 계획된 공부가 없어요.</div>'}</section>`;
+function renderDaily(child) {
+  const date = state.date;
+  const isToday = date === today();
+  const future = date > today();
+  const daily = count(child.id, [date]);
+  const heading = isToday ? '오늘의 공부' : future ? '학습 계획' : '학습 기록';
+  const description = isToday ? '공부를 마친 뒤 하나씩 눌러 체크해요.' :
+    future ? '아직 공부할 날짜가 아니에요. 계획만 볼 수 있어요.' : '지난 날짜의 기록이에요. 오늘의 공부만 체크할 수 있어요.';
+  const rows = tasksFor(child.id, date).map(task => {
+    const key = keyFor(task.id, date);
+    const check = state.checks[key];
+    const checked = isComplete(check);
+    const status = checked ? '완료' : future ? '예정' : '미완료';
+    const css = `daily-task${checked ? ' complete' : ''}`;
+    const content = `
+      <span class="check${checked ? ' done' : ''}" aria-hidden="true">${isToday || checked ? '✓' : status}</span>
+      <span class="daily-task-copy"><span class="subject">${e(task.subject)}</span>
+        <span class="daily-title">${e(task.title)}</span>
+        ${isToday ? '' : `<span class="subject">${status}</span>`}
+      </span>`;
+    if (!isToday) return `<div class="${css}">${content}</div>`;
+    const reward = checked && wasStarAwarded(check) ? taskStarBadge(STARS_PER_TASK) : '';
+    return `<button type="button" class="${css}" data-action="toggle" data-id="${e(task.id)}"
+      data-date="${date}" aria-pressed="${checked}" ${pendingChecks.has(key) ? 'disabled' : ''}>${content}${reward}</button>`;
+  }).join('');
+  return `<section class="panel daily-panel${isToday ? '' : ' daily-history'}">
+    <div class="panel-head">
+      <div><small>${dateLabel(date)}</small><h2>${heading}</h2><p>${description}</p></div>
+      <div class="actions"><span class="badge-count">${daily.complete}/${daily.total} 완료</span>
+        ${isToday ? '' : '<button class="btn tiny ghost" data-action="today">오늘로 돌아가기</button>'}
+      </div>
+    </div>
+    ${rows ? `<div class="daily-list">${rows}</div>${bar(daily.pct)}` : '<div class="empty">이날은 계획된 공부가 없어요.</div>'}
+  </section>`;
 }
 function weekStatus(t,d){
  if(!applies(t,d))return '<span class="no-plan" aria-label="계획 없음">–</span>';
@@ -171,8 +227,13 @@ function renderPlans(){let c=selectedChild(),repeat=state.tasks.filter(t=>t.chil
 function validPhoto(value){return typeof value==='string'&&value.length<=PHOTO_MAX&&/^data:image\/(webp|jpeg|png);base64,[A-Za-z0-9+/=]+$/.test(value);}
 const avatarRoot = 'assets/avatar/';
 const avatarParts = {
+  hair: {
+    label: '머리', field: 'avatarHair', items: [
+      { id: 'brown-bob', label: '갈색 단발', image: 'hair/머리_갈색단발_앞.png', backImage: 'hair/머리_갈색단발_뒤.png' }
+    ]
+  },
   face: {
-    label: '표정', field: 'avatarFace', items: [
+    label: '얼굴', field: 'avatarFace', items: [
       { id: 'smile', label: '기본 미소', image: 'face/얼굴_기본미소.png' },
       { id: 'wink', label: '윙크', image: 'face/얼굴_윙크.png' }
     ]
@@ -183,6 +244,16 @@ const avatarParts = {
       { id: 'blue', label: '하늘색 반팔', image: 'tops/상의_하늘색반팔티셔츠.png' },
       { id: 'mint', label: '민트색 반팔', image: 'tops/상의_하늘색반팔티셔츠.png', price: 3 },
       { id: 'lavender', label: '연보라색 반팔', image: 'tops/상의_하늘색반팔티셔츠.png', price: 5 }
+    ]
+  },
+  bottom: {
+    label: '하의', field: 'avatarBottom', items: [
+      { id: 'cream-shorts', label: '크림색 반바지', image: 'bottoms/하의_크림색반바지.png' }
+    ]
+  },
+  shoes: {
+    label: '신발', field: 'avatarShoes', items: [
+      { id: 'pink-sneakers', label: '흰 양말과 분홍 운동화', image: 'shoes/신발_흰양말_분홍운동화.png' }
     ]
   }
 };
@@ -218,18 +289,22 @@ function avatarItem(child, part) {
 }
 
 function layeredAvatar(child) {
-  const top = avatarItem(child, 'top'), face = avatarItem(child, 'face');
+  const hair = avatarItem(child, 'hair');
+  const face = avatarItem(child, 'face');
+  const top = avatarItem(child, 'top');
+  const bottom = avatarItem(child, 'bottom');
+  const shoes = avatarItem(child, 'shoes');
   const layers = [
-    ['hair-back', 'hair/머리_갈색단발_뒤.png'],
+    ['hair-back', hair.backImage, hair.id],
     ['body', 'base/아바타기본_공용.png'],
-    ['bottom', 'bottoms/하의_크림색반바지.png'],
+    ['bottom', bottom.image, bottom.id],
     ['top', top.image, top.id],
     ['face', face.image, face.id],
-    ['hair-front', 'hair/머리_갈색단발_앞.png'],
-    ['shoes', 'shoes/신발_흰양말_분홍운동화.png']
+    ['hair-front', hair.image, hair.id],
+    ['shoes', shoes.image, shoes.id]
   ];
-  return `<span class="avatar-layers">${layers.map(([part, image, item]) =>
-    `<img src="${avatarRoot}${image}" data-avatar-layer="${part}"${item ? ` data-avatar-item="${item}"` : ''} alt="" draggable="false">`).join('')}</span>`;
+  return `<span class="avatar-layers">${layers.filter(([, image]) => image).map(([part, image, item]) =>
+    `<img src="${e(avatarRoot + image)}" data-avatar-layer="${part}"${item ? ` data-avatar-item="${e(item)}"` : ''} alt="" draggable="false">`).join('')}</span>`;
 }
 
 function profileType(child) {
@@ -302,7 +377,10 @@ const defaultBackground = { id: 'default', label: '기본 방' };
 
 function starBadge(child) {
   const balance = starBalance(child);
-  return `<span class="star-balance" data-stars="${balance}"><span aria-hidden="true">★</span> 별 ${balance}개</span>`;
+  return `<span class="star-balance" data-stars="${balance}">
+    <span class="star-balance-icon" aria-hidden="true">★</span>
+    <span>별 <strong>${balance.toLocaleString('ko-KR')}</strong>개</span>
+  </span>`;
 }
 
 function gameNavigation(child, current) {
@@ -318,9 +396,10 @@ function gameNavigation(child, current) {
 function openGame(view, childId) {
   if (!Object.hasOwn(gamePages, view) || !state.children.some(child => child.id === childId)) return;
   if (view === state.view && childId === state.childId) return;
-  const defaultCategory = { wardrobe: 'face', 'room-edit': 'background', shop: 'avatar' }[view];
+  const defaultCategory = { wardrobe: 'hair', 'room-edit': 'background', shop: 'avatar' }[view];
   state.game = {
     category: defaultCategory,
+    avatarPart: 'top',
     itemId: null,
     outfit: {},
     layout: null,
@@ -360,19 +439,21 @@ function renderGameView() {
     .find(button => button.dataset.gameFocus === focused)?.focus({ preventScroll: true });
 }
 
-function gameCategories(categories, selected) {
-  return `<div class="game-filters" role="group" aria-label="아이템 분류">
+function gameCategories(categories, selected, type) {
+  const parts = type === 'avatar-part';
+  return `<div class="game-filters${parts ? ' avatar-filters' : ''}" role="group" aria-label="${parts ? '아바타 부위' : '아이템 분류'}">
     ${Object.entries(categories).map(([id, { label }]) => `
       <button type="button" class="game-filter" data-action="game-category" data-id="${id}"
-        data-game-focus="category/${id}" aria-pressed="${id === selected}">${label}</button>`).join('')}
+        ${parts ? 'data-type="avatar-part"' : ''} data-game-focus="category/${id}" aria-pressed="${id === selected}">${label}</button>`).join('')}
   </div>`;
 }
 
 function itemArt(category, item, child) {
   const part = item.part || category;
-  if (part === 'face' || part === 'top') {
-    return `<span class="game-item-art sprite-${part}" aria-hidden="true">
-      <img src="${e(avatarRoot + item.image)}" data-avatar-item="${e(item.id)}" alt="" draggable="false">
+  if (Object.hasOwn(avatarParts, part)) {
+    return `<span class="game-item-art avatar-item-art sprite-${part}" aria-hidden="true">
+      ${[item.backImage, item.image].filter(Boolean).map(image =>
+        `<img src="${e(avatarRoot + image)}" data-avatar-item="${e(item.id)}" alt="" draggable="false">`).join('')}
     </span>`;
   }
   return `<span class="game-item-art room-item-art" aria-hidden="true">
@@ -414,7 +495,7 @@ function renderWardrobe(child) {
     </section>
     <section class="game-panel">
       <h2>내 옷장</h2>
-      ${gameCategories(avatarParts, category)}
+      ${gameCategories(avatarParts, category, 'avatar-part')}
       <div class="game-items">${items.filter(item => ownsItem(child, item)).map(item =>
         itemTile(child, category, item, {
           selected: selected.id === item.id,
@@ -472,9 +553,16 @@ function renderRoomEditor(child) {
   </div>`;
 }
 
+function currentShopItems() {
+  const { category, avatarPart } = state.game;
+  const { items } = shopCatalog[category];
+  return category === 'avatar' ? items.filter(item => item.part === avatarPart) : items;
+}
+
 function renderShop(child) {
-  const { category, itemId } = state.game;
-  const { items, label } = shopCatalog[category];
+  const { category, itemId, avatarPart } = state.game;
+  const items = currentShopItems();
+  const label = category === 'avatar' ? avatarParts[avatarPart].label : shopCatalog[category].label;
   const selected = items.find(item => item.id === itemId);
   const owned = selected && ownsItem(child, selected, category);
   const missing = selected ? Math.max(0, selected.price - starBalance(child)) : 0;
@@ -483,6 +571,7 @@ function renderShop(child) {
     <section class="game-panel">
       <h2>판매 아이템</h2>
       ${gameCategories(shopCatalog, category)}
+      ${category === 'avatar' ? gameCategories(avatarParts, avatarPart, 'avatar-part') : ''}
       ${items.length ? `<div class="game-items">${items.map(item => itemTile(child, category, item, {
         selected: item.id === itemId,
         label: ownsItem(child, item, category) ? '보유 중' : `★ ${item.price}`
@@ -504,12 +593,14 @@ function renderShop(child) {
   </div>`;
 }
 
-function chooseGameCategory(category) {
-  const categories = state.view === 'wardrobe' ? avatarParts : shopCatalog;
-  if (!state.game || !Object.hasOwn(categories, category) ||
-      (state.view === 'room-edit' && category === 'avatar')) return;
-  state.game.category = category;
-  state.game.itemId = null;
+function chooseGameCategory(category, type) {
+  const { view, game } = state;
+  if (!game) return;
+  const shopPart = view === 'shop' && type === 'avatar-part' && game.category === 'avatar';
+  const categories = view === 'wardrobe' || shopPart ? avatarParts : shopCatalog;
+  if (!Object.hasOwn(categories, category) || (view === 'room-edit' && category === 'avatar')) return;
+  game[shopPart ? 'avatarPart' : 'category'] = category;
+  game.itemId = null;
   renderGameView();
 }
 
@@ -532,7 +623,7 @@ function chooseGameItem(id) {
       game.itemId = id === game.itemId ? null : id;
     }
   } else if (state.view === 'shop') {
-    if (!shopCatalog[category].items.some(item => item.id === id)) return;
+    if (!currentShopItems().some(item => item.id === id)) return;
     game.itemId = id;
   }
   renderGameView();
@@ -617,7 +708,7 @@ async function buyGameItem() {
   const child = selectedChild();
   if (state.view !== 'shop' || !child || pendingPurchases.has(child.id)) return;
   const { category, itemId } = state.game;
-  const item = shopCatalog[category].items.find(entry => entry.id === itemId);
+  const item = currentShopItems().find(entry => entry.id === itemId);
   if (!item || ownsItem(child, item, category)) return;
   pendingPurchases.add(child.id);
   renderGameView();
@@ -772,7 +863,7 @@ async function deleteChild(id) {
     notify('삭제 중 오류가 발생했습니다.');
   }
 }
-document.addEventListener('click',async ev=>{const b=ev.target.closest('[data-action]');if(!b||b.disabled)return;const {action,id,date,n,type}=b.dataset;switch(action){case'home':if(state.mode)setView('home');break;case'admin':if(state.mode)setView('admin');break;case'child':setView('child',id);break;case'plans':setView('plans',id);break;case'demo':startDemo();break;case'google':await googleLogin();break;case'logout':await logout();break;case'date':selectDate(date);break;case'month':monthShift(Number(n));break;case'week':selectDate(shift(state.date,Number(n)));break;case'today':selectDate(today());break;case'toggle':await toggle(id,date);break;case'add-child':childDialog();break;case'edit-child':childDialog(id);break;case'open-game':openGame(type,id);break;case'game-category':chooseGameCategory(id);break;case'game-item':chooseGameItem(id);break;case'room-slot':arrangeFurniture(id);break;case'remove-furniture':arrangeFurniture();break;case'apply-game':await applyGameChanges();break;case'buy-item':await buyGameItem();break;case'return-room':leaveGame();break;case'delete-child':await deleteChild(id);break;case'add-task':taskDialog(null,type);break;case'edit-task':taskDialog(id);break;case'delete-task':await deleteTask(id);break;case'close':dialog.close();break;}});
+document.addEventListener('click',async ev=>{const b=ev.target.closest('[data-action]');if(!b||b.disabled)return;const {action,id,date,n,type}=b.dataset;switch(action){case'home':if(state.mode)setView('home');break;case'admin':if(state.mode)setView('admin');break;case'child':setView('child',id);break;case'plans':setView('plans',id);break;case'demo':startDemo();break;case'google':await googleLogin();break;case'logout':await logout();break;case'date':selectDate(date);break;case'month':monthShift(Number(n));break;case'week':selectDate(shift(state.date,Number(n)));break;case'today':selectDate(today());break;case'toggle':await toggle(id,date);break;case'add-child':childDialog();break;case'edit-child':childDialog(id);break;case'open-game':openGame(type,id);break;case'game-category':chooseGameCategory(id,type);break;case'game-item':chooseGameItem(id);break;case'room-slot':arrangeFurniture(id);break;case'remove-furniture':arrangeFurniture();break;case'apply-game':await applyGameChanges();break;case'buy-item':await buyGameItem();break;case'return-room':leaveGame();break;case'delete-child':await deleteChild(id);break;case'add-task':taskDialog(null,type);break;case'edit-task':taskDialog(id);break;case'delete-task':await deleteTask(id);break;case'close':dialog.close();break;}});
 let lastToday=today();
 function refreshDateBoundary(){const current=today();if(current===lastToday)return;const wasToday=state.date===lastToday;lastToday=current;if(state.view==='child'&&wasToday)resetDate();if(state.view==='home'||state.view==='child')render();}
 window.addEventListener('focus',refreshDateBoundary);

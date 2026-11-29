@@ -21,6 +21,33 @@
 .daily-panel .panel-head p{line-height:1.6}
 .daily-panel .daily-task{min-height:66px}
 .daily-panel .daily-task .check{width:34px;height:34px}
+.daily-task-copy { min-width: 0; overflow-wrap: anywhere; }
+.task-star {
+  flex-shrink: 0;
+  margin-inline-start: auto;
+  padding: 6px 9px;
+  border: 1px solid #eeca6b;
+  border-radius: 10px;
+  background: #ffe7a3;
+  color: #714100;
+  font-size: 16px;
+  font-weight: 850;
+  line-height: 1.15;
+  white-space: nowrap;
+}
+.task-star-deduction {
+  border-color: #e6beb4;
+  background: #ffebe6;
+  color: #8a3a2c;
+}
+.toast { width: max-content; }
+.star-change-pop { animation: star-change-pop 560ms ease-out; }
+@keyframes star-change-pop {
+  0% { transform: scale(.84); }
+  34% { transform: scale(1.15); box-shadow: 0 0 0 5px #f6bf4d52; }
+  100% { transform: scale(1); box-shadow: none; }
+}
+@media (prefers-reduced-motion: reduce) { .star-change-pop { animation: none; } }
 .daily-history .daily-task{cursor:default;opacity:1}
 .daily-history .daily-task .check{border:none;background:transparent;color:#8a95a6;font-size:14px;width:auto;min-width:34px}
 .daily-history .daily-task .check.done{background:var(--green-pale);color:var(--green);width:34px;font-size:20px}
@@ -126,17 +153,23 @@
 .star-balance {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: 6px;
   flex-shrink: 0;
-  padding: 6px 10px;
-  border-radius: 999px;
-  background: #fff3d7;
-  color: #795014;
-  font-size: 13px;
+  padding: 7px 11px;
+  border: 1px solid #edc15d;
+  border-radius: 13px;
+  background: linear-gradient(#fff3cf, #ffe5a3);
+  color: #68410d;
+  font-size: 14px;
   font-weight: 760;
+  line-height: 1;
   white-space: nowrap;
 }
-.star-balance > span, .shop-price > span { color: #a46616; }
+.star-balance-icon { color: #9a5a08; font-size: 18px; }
+.star-balance strong { font-size: 20px; font-weight: 850; font-variant-numeric: tabular-nums; }
+.room-actions .star-balance, .game-heading .star-balance { padding: 9px 12px; }
+.room-actions .star-balance-icon, .game-heading .star-balance-icon { font-size: 23px; }
+.room-actions .star-balance strong, .game-heading .star-balance strong { font-size: 26px; }
 [data-avatar-item="mint"] { filter: hue-rotate(-58deg); }
 [data-avatar-item="lavender"] { filter: hue-rotate(63deg); }
 
@@ -282,6 +315,12 @@
   color: #3151a3;
   box-shadow: 0 1px 3px #2d477c12;
 }
+.game-filters.avatar-filters {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+.avatar-filters .game-filter { padding-inline: 2px; white-space: nowrap; }
+.game-shop .avatar-filters { margin-top: -6px; }
 .game-items { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
 .game-item {
   display: grid;
@@ -310,13 +349,16 @@
   height: 100%;
   object-fit: contain;
 }
-.game-item-art.sprite-face > img, .game-item-art.sprite-top > img {
+.avatar-item-art > img {
   inset: 50% auto auto 50%;
   max-width: none;
   height: auto;
 }
+.game-item-art.sprite-hair > img { width: 102%; transform: translate(-50%, -24.6%); }
 .game-item-art.sprite-face > img { width: 238%; transform: translate(-50%, -30.5%); }
 .game-item-art.sprite-top > img { width: 175%; transform: translate(-50%, -56.25%); }
+.game-item-art.sprite-bottom > img { width: 215%; transform: translate(-50%, -71.7%); }
+.game-item-art.sprite-shoes > img { width: 230%; transform: translate(-50%, -90.65%); }
 .room-item-art > .miniroom { height: 100%; margin: 0; border: 0; border-radius: 0; }
 .game-item-label {
   display: flex;
