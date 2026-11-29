@@ -511,13 +511,13 @@ function renderGameView() {
   const game = state.game;
   if (!child || !game) return;
   const page = gamePages[game.view];
-  const avatarShop = game.view === 'avatar-shop';
-  const catalog = avatarShop ? miniroomContent.querySelector('.shop-item-list') : null;
-  const catalogScroll = catalog && catalog.dataset.category === game.category ? catalog.scrollTop : 0;
+  const avatarItemsPage = game.view === 'wardrobe' || game.view === 'avatar-shop';
+  const itemList = avatarItemsPage ? miniroomContent.querySelector('.avatar-item-list') : null;
+  const listScroll = itemList && itemList.dataset.category === game.category ? itemList.scrollTop : 0;
   const focused = miniroomContent.contains(document.activeElement) ? document.activeElement.dataset.gameFocus : null;
   const roomTitle = `${e(child.name)}의 미니룸`;
   const title = page?.title || roomTitle;
-  miniroomWindow.classList.toggle('avatar-shop-window', avatarShop);
+  miniroomWindow.classList.toggle('avatar-items-window', avatarItemsPage);
   miniroomContent.innerHTML = `
     <header class="miniroom-window-header">
       <div class="miniroom-window-heading">
@@ -533,7 +533,7 @@ function renderGameView() {
     <div class="miniroom-window-body${page?.shop ? ' game-shop' : ''}">
       ${page ? page.render(child) : renderMiniroom(child)}
     </div>`;
-  if (avatarShop) miniroomContent.querySelector('.shop-item-list').scrollTop = catalogScroll;
+  if (avatarItemsPage) miniroomContent.querySelector('.avatar-item-list').scrollTop = listScroll;
   if (focused) Array.from(miniroomContent.querySelectorAll('[data-game-focus]'))
     .find(element => element.dataset.gameFocus === focused)?.focus({ preventScroll: true });
 }
@@ -579,6 +579,11 @@ function gameItemGrid(part, items, renderTile) {
   }).join('');
 }
 
+function avatarItemList(category, label, items) {
+  return `<div class="avatar-item-list" data-category="${e(category)}" data-game-focus="avatar-items"
+    role="region" aria-label="${e(label)}" tabindex="0">${items}</div>`;
+}
+
 function outfitChanges(child) {
   const changes = {};
   for (const [part, { field, items }] of Object.entries(avatarParts)) {
@@ -598,7 +603,13 @@ function renderWardrobe(child) {
   const selected = avatarItem(preview, category);
   const equipped = avatarItem(child, category);
   const canApply = !active || Object.keys(changes).length > 0;
-  return `<div class="game-workbench">
+  const listing = gameItemGrid(category, items.filter(item => ownsItem(child, item)), item =>
+    itemTile(child, category, item, {
+      selected: selected.id === item.id,
+      label: active && equipped.id === item.id ? '착용 중' : '',
+      disabled: saving
+    }));
+  return `<div class="game-workbench avatar-items-workbench wardrobe-workbench">
     <section class="game-stage wardrobe-stage" aria-label="아바타 미리보기">
       <div class="game-stage-caption"><h2>미리보기</h2></div>
       ${profileImage(preview, 'wardrobe-figure', active ? type : 'girl')}
@@ -606,12 +617,7 @@ function renderWardrobe(child) {
     <section class="game-panel">
       <h2>내 옷장</h2>
       ${gameCategories(avatarParts, category, 'avatar-part')}
-      ${gameItemGrid(category, items.filter(item => ownsItem(child, item)), item =>
-        itemTile(child, category, item, {
-          selected: selected.id === item.id,
-          label: active && equipped.id === item.id ? '착용 중' : '',
-          disabled: saving
-        }))}
+      ${avatarItemList(category, '옷장 목록', listing)}
       <div class="game-footer">
         ${active ? '' : '<p class="game-hint">착용하기를 누르면 미리보기의 아바타가 공부방에 표시돼요.</p>'}
         <button type="button" class="btn primary" data-action="apply-game"
@@ -692,12 +698,11 @@ function renderShop(child) {
     selected: item.id === itemId,
     label: item.price === 0 ? '무료' : ownsItem(child, item, catalogCategory) ? '보유 중' : `★ ${item.price}`
   })) : `<p class="game-empty">아직 판매 중인 ${label} 아이템이 없어요.</p>`;
-  return `<div class="game-workbench shop-workbench${avatar ? ' avatar-shop-workbench' : ''}">
+  return `<div class="game-workbench shop-workbench${avatar ? ' avatar-items-workbench avatar-shop-workbench' : ''}">
     <section class="game-panel">
       <h2>판매 아이템</h2>
       ${gameCategories(categories, category, avatar ? 'avatar-part' : undefined)}
-      ${avatar ? `<div class="shop-item-list" data-category="${e(category)}" data-game-focus="shop-items"
-        role="region" aria-label="판매 목록" tabindex="0">${listing}</div>` : listing}
+      ${avatar ? avatarItemList(category, '판매 목록', listing) : listing}
     </section>
     ${avatar || items.length ? `<section class="game-stage shop-stage" aria-label="상품 미리보기">
       ${figure}
