@@ -281,12 +281,12 @@ const avatarParts = {
       { id: 'surprised', label: '깜짝 놀람', image: 'face/얼굴_깜짝놀람.png', price: 100 },
       { id: 'pout', label: '뾰로통', image: 'face/얼굴_뾰로통.png', price: 100 },
       { id: 'sleepy', label: '졸린 표정', image: 'face/얼굴_졸린표정.png', price: 100 },
-      { id: 'round-button-smile', label: '동그란 눈의 미소', image: 'face/얼굴_동그란눈미소.png', price: 100 },
-      { id: 'calm-almond', label: '차분한 아몬드 눈매', image: 'face/얼굴_차분한아몬드눈.png', price: 100 },
-      { id: 'shy-downturned', label: '수줍은 처진 눈매', image: 'face/얼굴_수줍은처진눈.png', price: 100 },
-      { id: 'mischievous-upturned', label: '장난기 있는 눈매', image: 'face/얼굴_장난기올라간눈.png', price: 100 },
-      { id: 'curious-folded-lids', label: '쌍꺼풀 눈의 호기심', image: 'face/얼굴_쌍꺼풀호기심.png', price: 100 },
-      { id: 'freckled-grin', label: '주근깨와 활짝 웃음', image: 'face/얼굴_주근깨활짝웃음.png', price: 100 }
+      { id: 'round-button-smile', label: '부드럽고 밝은 인상', image: 'face/얼굴_동그란눈미소.png?v=2', price: 100 },
+      { id: 'calm-almond', label: '또렷하고 단정한 인상', image: 'face/얼굴_차분한아몬드눈.png?v=2', price: 100 },
+      { id: 'shy-downturned', label: '수줍은 미소', image: 'face/얼굴_수줍은처진눈.png?v=2', price: 100 },
+      { id: 'mischievous-upturned', label: '장난기 있는 미소', image: 'face/얼굴_장난기올라간눈.png?v=2', price: 100 },
+      { id: 'curious-folded-lids', label: '호기심 어린 눈매', image: 'face/얼굴_쌍꺼풀호기심.png?v=2', price: 100 },
+      { id: 'freckled-grin', label: '반달 눈웃음', image: 'face/얼굴_주근깨활짝웃음.png?v=2', price: 100 }
     ]
   },
   top: {
