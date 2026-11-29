@@ -230,7 +230,7 @@ const avatarParts = {
   hair: {
     label: '머리', field: 'avatarHair', items: [
       { id: 'brown-bob', label: '갈색 단발', image: 'hair/머리_갈색단발_앞.png', backImage: 'hair/머리_갈색단발_뒤.png' },
-      { id: 'brown-short', label: '갈색 짧은 머리', image: 'hair/머리_갈색짧은머리.png', price: 3 }
+      { id: 'brown-short', label: '갈색 짧은 머리', image: 'hair/머리_갈색짧은머리.png', price: 0 }
     ]
   },
   face: {
@@ -259,7 +259,7 @@ const avatarParts = {
   }
 };
 const shopItems = Object.entries(avatarParts).flatMap(([part, { items }]) =>
-  items.filter(item => item.price).map(item => ({ ...item, part })));
+  items.filter(item => Object.hasOwn(item, 'price')).map(item => ({ ...item, part })));
 const roomRoot = 'assets/miniroom/';
 const shopCatalog = {
   avatar: { label: '아바타', items: shopItems },
@@ -565,7 +565,9 @@ function renderShop(child) {
   const items = currentShopItems();
   const label = category === 'avatar' ? avatarParts[avatarPart].label : shopCatalog[category].label;
   const selected = items.find(item => item.id === itemId);
+  const included = selected?.price === 0;
   const owned = selected && ownsItem(child, selected, category);
+  const storageLabel = category === 'avatar' ? '아바타 옷장' : '미니룸 보유함';
   const missing = selected ? Math.max(0, selected.price - starBalance(child)) : 0;
   const busy = pendingPurchases.has(child.id);
   return `<div class="game-workbench shop-workbench">
@@ -575,7 +577,7 @@ function renderShop(child) {
       ${category === 'avatar' ? gameCategories(avatarParts, avatarPart, 'avatar-part') : ''}
       ${items.length ? `<div class="game-items">${items.map(item => itemTile(child, category, item, {
         selected: item.id === itemId,
-        label: ownsItem(child, item, category) ? '보유 중' : `★ ${item.price}`
+        label: item.price === 0 ? '무료' : ownsItem(child, item, category) ? '보유 중' : `★ ${item.price}`
       })).join('')}</div>` : `<p class="game-empty">아직 판매 중인 ${label} 아이템이 없어요.</p>`}
     </section>
     ${items.length ? `<section class="game-stage shop-stage" aria-label="상품 미리보기">
@@ -585,7 +587,7 @@ function renderShop(child) {
         itemArt(category, selected, child)}
       <div class="shop-detail">
         <h2>${e(selected.label)}</h2>
-        ${owned ? `<p class="game-hint">보유 중 · ${category === 'avatar' ? '아바타 옷장' : '미니룸 보유함'}</p>` : `
+        ${owned ? `<p class="game-hint">${included ? '무료 기본 아이템' : '보유 중'} · ${storageLabel}</p>` : `
           <button type="button" class="btn primary" data-action="buy-item"
             ${missing || busy ? 'disabled' : ''}>${busy ? '구매 중…' : `별 ${selected.price}개로 구매`}</button>
           ${missing ? `<p class="game-hint">별 ${missing}개가 더 필요해요.</p>` : ''}`}
