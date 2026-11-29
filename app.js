@@ -258,9 +258,14 @@ const avatarParts = {
   },
   shoes: {
     label: '신발', field: 'avatarShoes', items: [
-      { id: 'pink-sneakers', label: '흰 양말과 분홍 운동화', image: 'shoes/신발_흰양말_분홍운동화.png' }
+      { id: 'pink-sneakers', label: '흰 양말과 분홍 운동화', image: 'shoes/신발_흰양말_분홍운동화.png' },
+      { id: 'blue-sneakers', label: '흰 양말과 파란 운동화', image: 'shoes/신발_흰양말_파란운동화.png', price: 0 }
     ]
   }
+};
+const layeredProfileTypes = ['girl', 'boy'];
+const boyAvatarDefaults = {
+  hair: 'brown-short', face: 'smile', top: 'blue', bottom: 'cream-shorts', shoes: 'blue-sneakers'
 };
 const shopItems = Object.entries(avatarParts).flatMap(([part, { items }]) =>
   items.filter(item => Object.hasOwn(item, 'price')).map(item => ({ ...item, part })));
@@ -288,17 +293,19 @@ function ownsItem(child, item, category = 'avatar') {
   return !item.price || child?.[inventoryField(category)]?.[inventoryKey(category, item.id)] === true;
 }
 
-function avatarItem(child, part) {
+function avatarItem(child, part, type = profileType(child)) {
   const { field, items } = avatarParts[part];
-  return items.find(item => item.id === child?.[field] && ownsItem(child, item)) || items[0];
+  const equipped = items.find(item => item.id === child?.[field] && ownsItem(child, item));
+  const defaultId = type === 'boy' ? boyAvatarDefaults[part] : undefined;
+  return equipped ?? items.find(item => item.id === defaultId) ?? items[0];
 }
 
-function layeredAvatar(child) {
-  const hair = avatarItem(child, 'hair');
-  const face = avatarItem(child, 'face');
-  const top = avatarItem(child, 'top');
-  const bottom = avatarItem(child, 'bottom');
-  const shoes = avatarItem(child, 'shoes');
+function layeredAvatar(child, type) {
+  const hair = avatarItem(child, 'hair', type);
+  const face = avatarItem(child, 'face', type);
+  const top = avatarItem(child, 'top', type);
+  const bottom = avatarItem(child, 'bottom', type);
+  const shoes = avatarItem(child, 'shoes', type);
   const layers = [
     ['hair-back', hair.backImage, hair.id],
     ['body', 'base/아바타기본_공용.png'],
@@ -321,10 +328,9 @@ function profileType(child) {
 }
 
 function profileContent(child, type) {
-  const src = type === 'boy' ? avatarRoot + 'base/아바타기본(남아).png'
-    : type === 'photo' ? child.photo : '';
-  return type === 'girl' ? layeredAvatar(child)
-    : src ? `<img src="${e(src)}" alt="" draggable="false">` : '';
+  if (layeredProfileTypes.includes(type)) return layeredAvatar(child, type);
+  if (type === 'photo') return `<img src="${e(child.photo)}" alt="" draggable="false">`;
+  return '';
 }
 
 function profileImage(child, container, type = profileType(child)) {
@@ -497,7 +503,8 @@ function outfitChanges(child) {
 function renderWardrobe(child) {
   const { category, saving } = state.game;
   const { items } = avatarParts[category];
-  const active = profileType(child) === 'girl';
+  const type = profileType(child);
+  const active = layeredProfileTypes.includes(type);
   const changes = outfitChanges(child);
   const preview = { ...child, ...changes };
   const selected = avatarItem(preview, category);
@@ -506,7 +513,7 @@ function renderWardrobe(child) {
   return `<div class="game-workbench">
     <section class="game-stage wardrobe-stage" aria-label="아바타 미리보기">
       <div class="game-stage-caption"><h2>미리보기</h2></div>
-      ${profileImage(preview, 'wardrobe-figure', 'girl')}
+      ${profileImage(preview, 'wardrobe-figure', active ? type : 'girl')}
     </section>
     <section class="game-panel">
       <h2>내 옷장</h2>
@@ -576,6 +583,7 @@ function currentShopItems() {
 
 function renderShop(child) {
   const { category, itemId, avatarPart } = state.game;
+  const previewType = profileType(child) === 'boy' ? 'boy' : 'girl';
   const items = currentShopItems();
   const label = category === 'avatar' ? avatarParts[avatarPart].label : shopCatalog[category].label;
   const selected = items.find(item => item.id === itemId);
@@ -597,7 +605,7 @@ function renderShop(child) {
     ${items.length ? `<section class="game-stage shop-stage" aria-label="상품 미리보기">
       ${selected ? `${selected.part ?
         profileImage({ ...child, [avatarParts[selected.part].field]: selected.id,
-          avatarItems: { ...child.avatarItems, [selected.id]: true } }, 'wardrobe-figure', 'girl') :
+          avatarItems: { ...child.avatarItems, [selected.id]: true } }, 'wardrobe-figure', previewType) :
         itemArt(category, selected, child)}
       <div class="shop-detail">
         <h2>${e(selected.label)}</h2>
@@ -669,7 +677,7 @@ async function applyGameChanges() {
   if (!child || !game || game.saving) return;
   const wardrobe = view === 'wardrobe';
   const fields = wardrobe ? outfitChanges(child) : roomLayout(child, game.layout || child);
-  if (wardrobe && profileType(child) !== 'girl') fields.avatarType = 'girl';
+  if (wardrobe && !layeredProfileTypes.includes(profileType(child))) fields.avatarType = 'girl';
   if (Object.keys(fields).length === 0) return;
   game.saving = true;
   renderGameView();
