@@ -229,8 +229,12 @@ const avatarRoot = 'assets/avatar/';
 const avatarParts = {
   hair: {
     label: '머리', field: 'avatarHair', items: [
-      { id: 'brown-bob', label: '갈색 단발', image: 'hair/머리_갈색단발_앞.png', backImage: 'hair/머리_갈색단발_뒤.png' },
-      { id: 'brown-short', label: '갈색 짧은 머리', image: 'hair/머리_갈색짧은머리.png', price: 0 }
+      { id: 'brown-bob', label: '갈색 단발', image: 'hair/머리_갈색단발_앞.png', backImage: 'hair/머리_갈색단발_뒤.png', group: 'girl', price: 0 },
+      { id: 'pigtails', label: '양갈래', image: 'hair/머리_양갈래.png', group: 'girl', price: 3 },
+      { id: 'bun', label: '올림머리', image: 'hair/머리_올림머리.png', group: 'girl', price: 3 },
+      { id: 'brown-short', label: '갈색 짧은 머리', image: 'hair/머리_갈색짧은머리.png', group: 'boy', price: 0 },
+      { id: 'sport', label: '스포츠 머리', image: 'hair/머리_스포츠.png', group: 'boy', price: 3 },
+      { id: 'curly', label: '갈색 곱슬머리', image: 'hair/머리_갈색곱슬머리.png', group: 'boy', price: 3 }
     ]
   },
   face: {
@@ -471,6 +475,16 @@ function itemTile(child, category, item, { selected, label = '', disabled = fals
   </button>`;
 }
 
+function gameItemGrid(part, items, renderTile) {
+  const grid = entries => `<div class="game-items">${entries.map(renderTile).join('')}</div>`;
+  if (part !== 'hair') return grid(items);
+  return [['girl', '여아 스타일'], ['boy', '남아 스타일']].map(([group, title]) => {
+    const styles = items.filter(item => item.group === group);
+    if (!styles.length) return '';
+    return `<section class="hair-group"><h3>${title}</h3>${grid(styles)}</section>`;
+  }).join('');
+}
+
 function outfitChanges(child) {
   const changes = {};
   for (const [part, { field, items }] of Object.entries(avatarParts)) {
@@ -497,12 +511,12 @@ function renderWardrobe(child) {
     <section class="game-panel">
       <h2>내 옷장</h2>
       ${gameCategories(avatarParts, category, 'avatar-part')}
-      <div class="game-items">${items.filter(item => ownsItem(child, item)).map(item =>
+      ${gameItemGrid(category, items.filter(item => ownsItem(child, item)), item =>
         itemTile(child, category, item, {
           selected: selected.id === item.id,
           label: active && equipped.id === item.id ? '착용 중' : '',
           disabled: saving
-        })).join('')}</div>
+        }))}
       <div class="game-footer">
         ${active ? '' : '<p class="game-hint">착용하기를 누르면 미리보기의 아바타가 공부방에 표시돼요.</p>'}
         <button type="button" class="btn primary" data-action="apply-game"
@@ -575,10 +589,10 @@ function renderShop(child) {
       <h2>판매 아이템</h2>
       ${gameCategories(shopCatalog, category)}
       ${category === 'avatar' ? gameCategories(avatarParts, avatarPart, 'avatar-part') : ''}
-      ${items.length ? `<div class="game-items">${items.map(item => itemTile(child, category, item, {
+      ${items.length ? gameItemGrid(category === 'avatar' ? avatarPart : category, items, item => itemTile(child, category, item, {
         selected: item.id === itemId,
         label: item.price === 0 ? '무료' : ownsItem(child, item, category) ? '보유 중' : `★ ${item.price}`
-      })).join('')}</div>` : `<p class="game-empty">아직 판매 중인 ${label} 아이템이 없어요.</p>`}
+      })) : `<p class="game-empty">아직 판매 중인 ${label} 아이템이 없어요.</p>`}
     </section>
     ${items.length ? `<section class="game-stage shop-stage" aria-label="상품 미리보기">
       ${selected ? `${selected.part ?

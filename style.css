@@ -322,6 +322,8 @@
 .avatar-filters .game-filter { padding-inline: 2px; white-space: nowrap; }
 .game-shop .avatar-filters { margin-top: -6px; }
 .game-items { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+.hair-group + .hair-group { margin-top: 14px; }
+.hair-group h3 { margin-bottom: 7px; color: #4d5c72; font-size: 14px; }
 .game-item {
   display: grid;
   grid-template-rows: auto 1fr;
@@ -356,6 +358,10 @@
 }
 .game-item-art.sprite-hair > img { width: 102%; transform: translate(-50%, -24.6%); }
 .game-item-art.sprite-hair > img[data-avatar-item="brown-short"] { width: 126%; transform: translate(-50%, -18.9%); }
+.game-item-art.sprite-hair > img[data-avatar-item="pigtails"] { width: 96%; transform: translate(-50%, -20.3%); }
+.game-item-art.sprite-hair > img[data-avatar-item="bun"] { width: 118%; transform: translate(-50%, -16.5%); }
+.game-item-art.sprite-hair > img[data-avatar-item="sport"] { width: 122%; transform: translate(-50%, -19.6%); }
+.game-item-art.sprite-hair > img[data-avatar-item="curly"] { width: 120%; transform: translate(-50%, -18.4%); }
 .game-item-art.sprite-face > img { width: 238%; transform: translate(-50%, -30.5%); }
 .game-item-art.sprite-top > img { width: 175%; transform: translate(-50%, -56.25%); }
 .game-item-art.sprite-bottom > img { width: 215%; transform: translate(-50%, -71.7%); }
