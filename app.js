@@ -9,7 +9,7 @@ const PHOTO_MAX=200000;
 const STARS_PER_TASK=1;
 const pendingChecks=new Set();
 const pendingPurchases=new Set();
-const state={mode:null,view:'login',children:[],tasks:[],checks:{},childId:null,date:dateKey(new Date()),month:dateKey(new Date()).slice(0,7),shopCategory:'avatar',busy:false};
+const state={mode:null,view:'login',children:[],tasks:[],checks:{},childId:null,date:dateKey(new Date()),month:dateKey(new Date()).slice(0,7),game:null};
 let fb=null,user=null,unsubs=[],toastTimer,authReady=false;
 const configured=Boolean(firebaseConfig.apiKey&&firebaseConfig.projectId&&firebaseConfig.appId&&firebaseConfig.authDomain);
 function dateKey(d){return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;}
@@ -35,7 +35,7 @@ function count(childId,dates){let total=0,complete=0;for(const date of dates){fo
 function bar(pct){return `<div class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}" aria-label="학습 달성률"><span style="width:${pct}%"></span></div>`;}
 function selectedChild(){return state.children.find(c=>c.id===state.childId);}
 function resetDate(){state.date=today();state.month=state.date.slice(0,7);}
-function setView(view,childId=null){state.view=view;state.childId=childId;if(view==='child')resetDate();render();window.scrollTo(0,0);}
+function setView(view,childId=null){state.view=view;state.childId=childId;if(!Object.hasOwn(gamePages,view))state.game=null;if(view==='child')resetDate();render();window.scrollTo(0,0);}
 function selectDate(s){state.date=s;state.month=s.slice(0,7);render();}
 function monthShift(n){const [y,m]=state.month.split('-').map(Number);let d=new Date(y,m-1+n,1,12);const targetMonth=dateKey(d).slice(0,7);const max=new Date(d.getFullYear(),d.getMonth()+1,0).getDate();d.setDate(Math.min(parse(state.date).getDate(),max));state.month=targetMonth;state.date=dateKey(d);render();}
 function demoSeed(){const w=monday(today()),start=shift(w,-21);const children=[{id:'demo-first',name:'첫째',grade:'초등학교 3학년',photo:'',avatarType:'girl'},{id:'demo-second',name:'둘째',grade:'초등학교 1학년',photo:'',avatarType:'boy'}];const tasks=[{id:'d1',childId:children[0].id,subject:'수학',title:'연산 문제집 2쪽',days:[0,1,2,3,4],order:1},{id:'d2',childId:children[0].id,subject:'영어',title:'영어 단어 10개',days:[0,1,2,3,4,5,6],order:2},{id:'d3',childId:children[0].id,subject:'독서',title:'책 20쪽 읽기',days:[0,1,2,3,4,5,6],order:3},{id:'d4',childId:children[0].id,subject:'한자',title:'한자 5개 복습',days:[1,3,5],order:4},{id:'d5',childId:children[1].id,subject:'수학',title:'덧셈 문제 10개',days:[0,1,2,3,4],order:1},{id:'d6',childId:children[1].id,subject:'국어',title:'책 소리 내어 읽기',days:[0,1,2,3,4,5,6],order:2}].map(t=>({...t,type:'repeat',start,end:''}));tasks.push({id:'d7',childId:children[0].id,subject:'학교',title:'수학 단원평가 준비',type:'once',date:shift(w,3),order:5});const checks={};for(let i=-7;i<7;i++){let date=shift(w,i);if(date>today())continue;for(let j=0;j<tasks.length;j++){const t=tasks[j];if(applies(t,date)&&((i+j+20)%5!==0)&&!(date===today()&&j%2===0))checks[keyFor(t.id,date)]={taskId:t.id,childId:t.childId,date};}}return{children,tasks,checks};}
@@ -55,7 +55,7 @@ function mutateDemo(change) {
 }
 function startDemo(){if(state.mode==='cloud')return;unsubscribe();Object.assign(state,loadDemo(),{mode:'demo',view:'home',childId:null});render();}
 function unsubscribe(){unsubs.forEach(fn=>fn());unsubs=[];}
-function clearData(){state.children=[];state.tasks=[];state.checks={};state.childId=null;}
+function clearData(){state.children=[];state.tasks=[];state.checks={};state.childId=null;state.game=null;}
 function cloudPath(collection,id){return fb.doc(fb.db,'users',user.uid,collection,id);}
 async function initFirebase(){if(!configured){authReady=true;render();return;}try{const [a,b,c]=await Promise.all(['app','auth','firestore'].map(s=>import(`https://www.gstatic.com/firebasejs/${VERSION}/firebase-${s}.js`)));const fapp=a.initializeApp(firebaseConfig);fb={...b,...c,auth:b.getAuth(fapp),db:c.getFirestore(fapp)};b.onAuthStateChanged(fb.auth,async u=>{authReady=true;if(!u){if(state.mode==='cloud'){unsubscribe();clearData();state.mode=null;state.view='login';}user=null;render();return;}unsubscribe();user=u;clearData();state.mode='cloud';state.view='loading';render();const seen=new Set();const ready=col=>{seen.add(col);if(seen.size===3&&state.view==='loading'){state.view='home';}render();};const onError=err=>{console.error(err);notify('데이터를 불러오지 못했어요. Firestore 설정을 확인하세요.');if(state.view==='loading'){state.view='home';render();}};for(const col of ['children','tasks','checks']){const ref=c.collection(fb.db,'users',u.uid,col);unsubs.push(c.onSnapshot(ref,snap=>{if(user?.uid!==u.uid)return;const data=snap.docs.map(d=>({...d.data(),id:d.id}));state[col]=col==='checks'?Object.fromEntries(data.map(x=>[x.id,x])):data;ready(col);},onError));}});}catch(err){console.error(err);authReady=true;notify('Firebase 연결에 실패했습니다. 설정을 확인하세요.');render();}}
 async function googleLogin(){if(!fb){notify('Firebase 웹 앱 설정이 필요합니다.');return;}try{await fb.signInWithPopup(fb.auth,new fb.GoogleAuthProvider());}catch(err){console.error(err);notify('Google 로그인 실패: '+(err.code||'설정을 확인하세요.'));}}
@@ -147,7 +147,7 @@ async function toggle(taskId, date) {
     render();
   }
 }
-function render(){nav.innerHTML=state.mode?`<span class="mode">${state.mode==='demo'?'데모 모드':'Google 연결'}</span><button data-action="home">홈</button><button data-action="admin">부모 관리</button><button data-action="logout">로그아웃</button>`:'';if(state.view==='login')return renderLogin();if(state.view==='loading'){app.innerHTML='<div class="loading">학습 정보를 불러오는 중...</div>';return;}if(state.view==='home')return renderHome();if(state.view==='admin')return renderAdmin();if(!selectedChild()){state.view='home';return renderHome();}if(state.view==='child')return renderChild();if(state.view==='plans')return renderPlans();if(state.view==='shop')return renderShop();}
+function render(){nav.innerHTML=state.mode?`<span class="mode">${state.mode==='demo'?'데모 모드':'Google 연결'}</span><button data-action="home">홈</button><button data-action="admin">부모 관리</button><button data-action="logout">로그아웃</button>`:'';if(state.view==='login')return renderLogin();if(state.view==='loading'){app.innerHTML='<div class="loading">학습 정보를 불러오는 중...</div>';return;}if(state.view==='home')return renderHome();if(state.view==='admin')return renderAdmin();if(!selectedChild()){state.view='home';return renderHome();}if(state.view==='child')return renderChild();if(state.view==='plans')return renderPlans();if(Object.hasOwn(gamePages,state.view))return renderGameView();}
 function renderLogin(){app.innerHTML=`<div class="login"><section class="login-card"><span class="brand-mark">✓</span><h1>하루공부</h1><p>오늘 할 공부를 한눈에 보고<br>하나씩 체크하며 성장해요.</p><button class="btn" data-action="google" ${!configured||!authReady||!fb?'disabled':''}><span class="google">G</span>Google로 시작하기</button><button class="btn primary" data-action="demo">데모로 체험하기</button><p class="fine">${configured?'데모 데이터는 이 브라우저에만 저장됩니다.':'Firebase 설정 전에는 데모로 체험할 수 있어요.<br>데모 데이터는 이 브라우저에만 저장됩니다.'}</p></section></div>`;}
 function renderHome(){const date=today();app.innerHTML=`<div class="wrap"><div class="intro"><small>${parse(date).getFullYear()}년 ${dateLabel(date)}</small><h1>누구의 공부를 시작할까요?</h1><p>나의 공부방을 선택하고 오늘 할 일을 확인해요.</p></div><div class="children">${state.children.map(c=>{let n=count(c.id,[date]);return `<button class="child-card" data-action="child" data-id="${e(c.id)}">${profileImage(c, 'portrait')}<div class="card-profile"><h2>${e(c.name)}</h2>${starBadge(c)}</div><p class="muted">${e(c.grade||'나의 공부방')}</p><div class="row"><strong>오늘의 공부</strong><strong>${n.complete}/${n.total}</strong></div>${bar(n.pct)}<div class="card-bottom"><span>${n.total?n.pct+'% 달성':'오늘 계획 없음'}</span><span>공부방 열기 →</span></div></button>`;}).join('')||'<div class="empty">아직 등록된 아동이 없어요.<br><button class="btn primary" data-action="admin">아동 등록하기</button></div>'}</div></div>`;}
 function renderCalendar(c){const [y,m]=state.month.split('-').map(Number),first=`${state.month}-01`,start=monday(first),last=new Date(y,m,0,12).getDate(),end=shift(first,last-1);const days=[];let cursor=start;while(cursor<=end||dayIndex(cursor)!==0){days.push(cursor);cursor=shift(cursor,1);}return `<section class="panel"><div class="panel-head"><h2>월간 달력</h2><div class="month-nav"><button class="arrow" data-action="month" data-n="-1" aria-label="이전 달">‹</button><strong>${y}년 ${m}월</strong><button class="arrow" data-action="month" data-n="1" aria-label="다음 달">›</button></div></div><div class="calendar">${DAYS.map(d=>`<div class="weekday">${d}</div>`).join('')}${days.map(d=>{let n=count(c.id,[d]);const cls=[d.slice(0,7)!==state.month?'other':'',d===state.date?'selected':'',d===today()?'today':'',n.total? n.complete===n.total?'complete':n.complete?'partial':d<=today()?'pending':'':''].join(' ');return `<button class="day ${cls}" data-action="date" data-date="${d}" aria-pressed="${d===state.date}" aria-label="${dateLabel(d)}, ${n.complete}/${n.total} 완료"><span class="day-number">${parse(d).getDate()}</span><span class="day-status">${n.total?`${n.complete}/${n.total}`:'&nbsp;'}</span></button>`;}).join('')}</div><div class="legend"><span><i class="dot green"></i>모두 완료</span><span><i class="dot amber"></i>일부 완료</span><span><i class="dot gray"></i>미완료</span><button class="btn tiny ghost" data-action="today" style="margin-left:auto">오늘</button></div></section>`;}
@@ -164,7 +164,7 @@ function weekStatus(t,d){
 }
 function renderChild(){
  const c=selectedChild(),dates=week(state.date),n=count(c.id,dates),rows=state.tasks.filter(t=>t.childId===c.id&&dates.some(d=>applies(t,d))).sort(sortTasks);
- app.innerHTML=`<div class="wrap"><button class="back" data-action="home">← 홈으로</button><div class="child-heading room-heading">${profileImage(c, 'avatar')}<div class="room-title"><h1>${e(c.name)}의 공부방</h1><p>${e(c.grade||'나의 학습 계획')} · 오늘 할 공부를 하나씩 체크해요.</p></div><div class="room-actions">${starBadge(c)}<button type="button" class="btn ghost dress-action" data-action="dress-avatar" data-id="${e(c.id)}">아바타 꾸미기</button><button type="button" class="btn shop-action" data-action="shop" data-id="${e(c.id)}">별빛 상점</button></div></div><div class="study-room-top">${renderDaily(c)}${renderRoomPanel(c)}</div><div class="top-grid">${renderCalendar(c)}<section class="panel week-metrics"><div><div class="panel-head"><h2>주간 학습 현황</h2></div><small>${shortDate(dates[0])} ~ ${shortDate(dates[6])} · 월~일</small><div class="big-stat">${n.total?n.pct+'%':'–'}</div><strong>주간 계획 달성률</strong>${bar(n.pct)}<p class="summary-note">${n.total?(n.complete===n.total?'모든 공부를 완료했어요!':`선택한 주의 전체 계획 ${n.total}개 중 ${n.complete}개 완료했어요.`):'선택한 주에는 등록된 공부가 없어요.'}</p></div><div class="stats"><div class="stat"><strong>${n.complete}</strong><small>완료</small></div><div class="stat"><strong>${n.total}</strong><small>전체 계획</small></div><div class="stat"><strong>${n.total-n.complete}</strong><small>남은 계획</small></div></div></section></div><section class="panel week-panel"><div class="panel-head"><div><h2>주간 학습 대시보드</h2><p>한 주의 공부 기록을 확인해요. 완료 체크는 오늘의 공부에서만 할 수 있어요.</p></div><div class="week-nav"><button class="arrow" data-action="week" data-n="-7" aria-label="이전 주">‹</button><strong>${shortDate(dates[0])} ~ ${shortDate(dates[6])}</strong><button class="arrow" data-action="week" data-n="7" aria-label="다음 주">›</button></div></div>${rows.length?`<div class="table-scroll"><table class="week-table"><thead><tr><th>학습 과제</th>${dates.map((d,i)=>`<th class="${d===state.date?'selected-col':''}"><button class="day-header" data-action="date" data-date="${d}">${DAYS[i]}<small>${shortDate(d)}</small></button></th>`).join('')}</tr></thead><tbody>${rows.map(t=>`<tr><td><span class="subject">${e(t.subject)}</span><span class="task-name">${e(t.title)}</span></td>${dates.map(d=>`<td class="${d===state.date?'selected-col':''}">${weekStatus(t,d)}</td>`).join('')}</tr>`).join('')}<tr class="foot-row"><td>일일 달성 현황</td>${dates.map(d=>{let x=count(c.id,[d]);return `<td class="${d===state.date?'selected-col':''}">${x.total?`${x.complete}/${x.total}`:'–'}</td>`;}).join('')}</tr></tbody></table></div><div class="legend"><span>✓ 완료</span><span>미완료: 공부하지 않은 계획</span><span>예정: 미래 계획</span><span>– 계획 없음</span></div>`:'<div class="empty">이 주의 학습 계획이 없어요.</div>'}</section></div>`;
+ app.innerHTML=`<div class="wrap"><button class="back" data-action="home">← 홈으로</button><div class="child-heading room-heading">${profileImage(c, 'avatar')}<div class="room-title"><h1 tabindex="-1">${e(c.name)}의 공부방</h1><p>${e(c.grade||'나의 학습 계획')} · 오늘 할 공부를 하나씩 체크해요.</p></div><div class="room-actions">${starBadge(c)}</div></div>${gameNavigation(c)}<div class="study-room-top">${renderDaily(c)}${renderRoomPanel(c)}</div><div class="top-grid">${renderCalendar(c)}<section class="panel week-metrics"><div><div class="panel-head"><h2>주간 학습 현황</h2></div><small>${shortDate(dates[0])} ~ ${shortDate(dates[6])} · 월~일</small><div class="big-stat">${n.total?n.pct+'%':'–'}</div><strong>주간 계획 달성률</strong>${bar(n.pct)}<p class="summary-note">${n.total?(n.complete===n.total?'모든 공부를 완료했어요!':`선택한 주의 전체 계획 ${n.total}개 중 ${n.complete}개 완료했어요.`):'선택한 주에는 등록된 공부가 없어요.'}</p></div><div class="stats"><div class="stat"><strong>${n.complete}</strong><small>완료</small></div><div class="stat"><strong>${n.total}</strong><small>전체 계획</small></div><div class="stat"><strong>${n.total-n.complete}</strong><small>남은 계획</small></div></div></section></div><section class="panel week-panel"><div class="panel-head"><div><h2>주간 학습 대시보드</h2><p>한 주의 공부 기록을 확인해요. 완료 체크는 오늘의 공부에서만 할 수 있어요.</p></div><div class="week-nav"><button class="arrow" data-action="week" data-n="-7" aria-label="이전 주">‹</button><strong>${shortDate(dates[0])} ~ ${shortDate(dates[6])}</strong><button class="arrow" data-action="week" data-n="7" aria-label="다음 주">›</button></div></div>${rows.length?`<div class="table-scroll"><table class="week-table"><thead><tr><th>학습 과제</th>${dates.map((d,i)=>`<th class="${d===state.date?'selected-col':''}"><button class="day-header" data-action="date" data-date="${d}">${DAYS[i]}<small>${shortDate(d)}</small></button></th>`).join('')}</tr></thead><tbody>${rows.map(t=>`<tr><td><span class="subject">${e(t.subject)}</span><span class="task-name">${e(t.title)}</span></td>${dates.map(d=>`<td class="${d===state.date?'selected-col':''}">${weekStatus(t,d)}</td>`).join('')}</tr>`).join('')}<tr class="foot-row"><td>일일 달성 현황</td>${dates.map(d=>{let x=count(c.id,[d]);return `<td class="${d===state.date?'selected-col':''}">${x.total?`${x.complete}/${x.total}`:'–'}</td>`;}).join('')}</tr></tbody></table></div><div class="legend"><span>✓ 완료</span><span>미완료: 공부하지 않은 계획</span><span>예정: 미래 계획</span><span>– 계획 없음</span></div>`:'<div class="empty">이 주의 학습 계획이 없어요.</div>'}</section></div>`;
 }
 function renderAdmin(){app.innerHTML=`<div class="wrap"><button class="back" data-action="home">← 홈으로</button><div class="intro"><h1>부모 관리자</h1><p>아이를 등록하고, 반복하거나 특정 날짜에 할 공부를 설정해요.</p></div><section class="panel"><div class="panel-head"><h2>등록된 아동</h2><button class="btn primary" data-action="add-child">+ 아동 추가</button></div>${state.children.map(c=>`<div class="admin-card"><div class="admin-child">${profileImage(c, 'avatar')}<div><h3>${e(c.name)}</h3><small>${e(c.grade||'학년 미설정')}</small></div></div><div class="actions"><button class="btn tiny ghost" data-action="plans" data-id="${e(c.id)}">학습 계획 관리</button><button class="btn tiny" data-action="edit-child" data-id="${e(c.id)}">정보 수정</button><button class="btn tiny danger" data-action="delete-child" data-id="${e(c.id)}">삭제</button></div></div>`).join('')||'<div class="empty">등록된 아동이 없습니다.</div>'}</section></div>`;}
 function renderPlans(){let c=selectedChild(),repeat=state.tasks.filter(t=>t.childId===c.id&&t.type==='repeat').sort(sortTasks),once=state.tasks.filter(t=>t.childId===c.id&&t.type==='once').sort((a,b)=>a.date.localeCompare(b.date));app.innerHTML=`<div class="wrap"><button class="back" data-action="admin">← 부모 관리자</button><div class="child-heading">${profileImage(c, 'avatar')}<div><h1>${e(c.name)}의 학습 계획</h1><p>반복 과제와 일회성 과제를 관리해요.</p></div></div><div class="notice">과제를 수정하면 과거 달력에도 변경된 계획이 반영될 수 있습니다. 완료 기록은 과제 ID에 연결되어 저장됩니다.</div><section class="panel"><div class="panel-head"><h2>요일별 반복 과제</h2><button class="btn primary" data-action="add-task" data-type="repeat">+ 과제 추가</button></div>${repeat.length?`<div class="table-scroll"><table class="plan-table"><thead><tr><th>학습 과제</th>${DAYS.map(d=>`<th>${d}</th>`).join('')}<th>관리</th></tr></thead><tbody>${repeat.map(t=>`<tr><td><span class="subject">${e(t.subject)}</span><strong>${e(t.title)}</strong><div><small>${e(t.start)} ~ ${e(t.end||'계속')}</small></div></td>${DAYS.map((_,i)=>`<td>${t.days.includes(i)?'<span class="plan-mark">●</span>':'–'}</td>`).join('')}<td><div class="actions"><button class="btn tiny" data-action="edit-task" data-id="${e(t.id)}">수정</button><button class="btn tiny danger" data-action="delete-task" data-id="${e(t.id)}">삭제</button></div></td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">반복 과제가 없습니다.</div>'}</section><section class="panel"><div class="panel-head"><h2>특정 날짜 과제</h2><button class="btn primary" data-action="add-task" data-type="once">+ 과제 추가</button></div>${once.map(t=>`<div class="one-time"><div><small>${e(t.date)} · ${e(t.subject)}</small><h3>${e(t.title)}</h3></div><div class="actions"><button class="btn tiny" data-action="edit-task" data-id="${e(t.id)}">수정</button><button class="btn tiny danger" data-action="delete-task" data-id="${e(t.id)}">삭제</button></div></div>`).join('')||'<div class="empty">특정 날짜에 등록한 과제가 없습니다.</div>'}</section></div>`;}
@@ -186,8 +186,8 @@ const avatarParts = {
     ]
   }
 };
-const shopItems = Object.entries(avatarParts).flatMap(([part, { items, field }]) =>
-  items.filter(item => item.price).map(item => ({ ...item, part, field })));
+const shopItems = Object.entries(avatarParts).flatMap(([part, { items }]) =>
+  items.filter(item => item.price).map(item => ({ ...item, part })));
 const roomRoot = 'assets/miniroom/';
 const shopCatalog = {
   avatar: { label: '아바타', items: shopItems },
@@ -287,173 +287,313 @@ function roomScene(child, type = profileType(child), draft = child) {
 
 function renderRoomPanel(child) {
   return `<section class="panel study-miniroom">
-    <div class="panel-head">
-      <h2>미니룸</h2>
-      <button type="button" class="btn tiny ghost" data-action="decorate-room" data-id="${e(child.id)}">미니룸 꾸미기</button>
-    </div>
+    <div class="panel-head"><h2>미니룸</h2></div>
     ${roomScene(child)}
   </section>`;
 }
 
-function roomDialog(id, preferredBackground) {
-  const child = state.children.find(entry => entry.id === id);
-  if (!child) return;
-  const layout = roomLayout(child);
-  const backgrounds = shopCatalog.background.items.filter(item => ownsItem(child, item, 'background'));
-  const furniture = shopCatalog.furniture.items.filter(item => ownsItem(child, item, 'furniture'));
-  const option = (item, selected) => `<option value="${e(item.id)}"${item.id === selected ? ' selected' : ''}>${e(item.label)}</option>`;
-  const selectedBackground = roomItem(child, 'background', preferredBackground)?.id || layout.roomBackground;
-  dialog.innerHTML = `
-    <form id="room-form" aria-labelledby="room-editor-title">
-      <h2 id="room-editor-title">미니룸 꾸미기</h2>
-      <div class="room-editor-body">
-        <div class="room-preview"></div>
-        <div>
-          <label class="field"><span>배경</span>
-            <select name="background">${[{ id: 'default', label: '기본 방' }, ...backgrounds]
-              .map(item => option(item, selectedBackground)).join('')}</select>
-          </label>
-          <fieldset class="room-placements">
-            <legend>가구 배치</legend>
-            ${roomSlots.map(({ id: slot, label }) => `<label class="field"><span>${label}</span>
-              <select name="${slot}">
-                ${[{ id: '', label: '비워 두기' }, ...furniture]
-                  .map(item => option(item, layout.roomFurniture[slot] || '')).join('')}
-              </select></label>`).join('')}
-          </fieldset>
-          ${furniture.length ? '' : '<p class="avatar-editor-hint">가구를 구매하면 이 자리에 둘 수 있어요.</p>'}
-        </div>
-      </div>
-      <p class="profile-status" role="status"></p>
-      <div class="form-actions room-editor-footer">
-        <button type="button" class="btn shop-action" data-action="shop" data-type="background" data-id="${e(id)}">별빛 상점</button>
-        <button type="button" class="btn" data-action="close">취소</button>
-        <button type="submit" class="btn primary">저장</button>
-      </div>
-    </form>`;
-  const form = dialog.querySelector('#room-form');
-  const preview = form.querySelector('.room-preview');
-  const status = form.querySelector('.profile-status');
-  const save = form.querySelector('[type=submit]');
-  const selections = () => ({
-    roomBackground: form.elements.background.value,
-    roomFurniture: Object.fromEntries(roomSlots.map(({ id: slot }) => [slot, form.elements[slot].value]))
-  });
-  const showPreview = () => { preview.innerHTML = roomScene(child, profileType(child), selections()); };
+const gamePages = {
+  wardrobe: { title: '아바타 옷장', icon: '👕' },
+  'room-edit': { title: '미니룸 꾸미기', icon: '⌂' },
+  shop: { title: '별빛 상점', icon: '✦' }
+};
 
-  form.addEventListener('change', event => {
-    const { name, value } = event.target;
-    if (name !== 'background' && value)
-      for (const { id: slot } of roomSlots)
-        if (slot !== name && form.elements[slot].value === value) form.elements[slot].value = '';
-    showPreview();
-  });
-  form.addEventListener('submit', async event => {
-    event.preventDefault();
-    if (save.disabled) return;
-    const current = state.children.find(entry => entry.id === id);
-    if (!current) {
-      status.textContent = '아동 정보를 찾을 수 없어요.';
-      status.classList.add('error');
-      return;
-    }
-    save.disabled = true;
-    status.textContent = '저장 중…';
-    status.classList.remove('error');
-    try {
-      await updateChild(id, roomLayout(current, selections()));
-      if (dialog.contains(form)) dialog.close();
-      notify('미니룸을 저장했어요.');
-    } catch (err) {
-      console.error(err);
-      status.textContent = '저장하지 못했어요. 다시 눌러 주세요.';
-      status.classList.add('error');
-    } finally {
-      save.disabled = false;
-    }
-  });
-  showPreview();
-  dialog.showModal();
-}
+const defaultBackground = { id: 'default', label: '기본 방' };
 
 function starBadge(child) {
   const balance = starBalance(child);
   return `<span class="star-balance" data-stars="${balance}"><span aria-hidden="true">★</span> 별 ${balance}개</span>`;
 }
 
-function renderShop() {
+function gameNavigation(child, current) {
+  return `<nav class="game-navigation" aria-label="꾸미기 메뉴">
+    ${Object.entries(gamePages).map(([view, { title, icon }]) => `
+      <button type="button" class="game-nav-button" data-action="open-game" data-id="${e(child.id)}"
+        data-type="${view}"${view === current ? ' aria-current="page"' : ''}>
+        <span class="game-nav-icon" aria-hidden="true">${icon}</span>${title}
+      </button>`).join('')}
+  </nav>`;
+}
+
+function openGame(view, childId) {
+  if (!Object.hasOwn(gamePages, view) || !state.children.some(child => child.id === childId)) return;
+  if (view === state.view && childId === state.childId) return;
+  const defaultCategory = { wardrobe: 'face', 'room-edit': 'background', shop: 'avatar' }[view];
+  state.game = {
+    category: defaultCategory,
+    itemId: null,
+    outfit: {},
+    layout: null,
+    saving: false
+  };
+  setView(view, childId);
+  app.querySelector('h1')?.focus();
+}
+
+function leaveGame() {
+  state.game = null;
+  state.view = 'child';
+  render();
+  window.scrollTo(0, 0);
+  app.querySelector('.room-title h1')?.focus();
+}
+
+function renderGameView() {
   const child = selectedChild();
-  const category = state.shopCategory;
-  const isAvatar = category === 'avatar';
-  const { items, label: categoryLabel } = shopCatalog[category];
-  const busy = pendingPurchases.has(child.id);
-  const cards = items.map(item => {
-    const owned = ownsItem(child, item, category);
-    const equipped = isAvatar && owned && profileType(child) === 'girl' && avatarItem(child, item.part).id === item.id;
-    const missing = Math.max(0, item.price - starBalance(child));
-    const availableLabel = isAvatar ? '구매하고 입기' : '구매하기';
-    const ownedLabel = isAvatar ? '착용하기' : '방에 배치하기';
-    const label = equipped ? '착용 중' : owned ? ownedLabel : missing ? `별 ${missing}개 더 필요` : availableLabel;
-    const image = (isAvatar ? avatarRoot : `${roomRoot}${category}/`) + item.image;
-    return `<article class="shop-item">
-      <div class="shop-item-art${isAvatar ? '' : ' room-shop-art'}" aria-hidden="true">
-        <img src="${e(image)}"${isAvatar ? ` data-avatar-item="${e(item.id)}"` : ''} alt="">
-      </div>
-      <div class="shop-item-heading"><h3>${e(item.label)}</h3>
-        <span class="shop-price">${owned ? '보유 중' : `<span aria-hidden="true">★</span> 별 ${item.price}개`}</span>
-      </div>
-      <button type="button" class="btn ${equipped || (!owned && missing) ? '' : 'primary'}"
-        data-action="shop-item" data-id="${e(item.id)}" ${busy || equipped || (!owned && missing) ? 'disabled' : ''}>${label}</button>
-    </article>`;
-  }).join('');
-  app.innerHTML = `<div class="wrap shop">
-    <button class="back" data-action="return-room">← 공부방으로</button>
-    <section class="panel shop-hero">
-      <div class="shop-identity">
-        ${profileImage(child, 'avatar')}
-        <div><h1>별빛 상점</h1><p>${e(child.name)}의 별로 아바타와 미니룸을 꾸며요.</p></div>
-      </div>
+  const { view } = state;
+  const focused = document.activeElement?.dataset.gameFocus;
+  const body = {
+    wardrobe: renderWardrobe,
+    'room-edit': renderRoomEditor,
+    shop: renderShop
+  }[view](child);
+  app.innerHTML = `<div class="wrap game-space game-${view}">
+    <button type="button" class="back" data-action="return-room">← 공부방으로</button>
+    <header class="game-heading">
+      <div><p>${e(child.name)}의 공간</p><h1 tabindex="-1">${gamePages[view].title}</h1></div>
       ${starBadge(child)}
-    </section>
-    <p class="shop-rule">오늘 처음 완료한 과제마다 별 ${STARS_PER_TASK}개를 받아요.</p>
-    <div class="shop-categories" role="group" aria-label="상품 분류">
-      ${Object.entries(shopCatalog).map(([id, { label }]) =>
-        `<button type="button" class="btn shop-category" data-action="shop-category"
-          data-id="${id}" aria-pressed="${id === category}">${label}</button>`).join('')}
-    </div>
-    ${cards ? `<div class="shop-items">${cards}</div>`
-      : `<p class="empty shop-empty">아직 등록된 ${categoryLabel} 상품이 없어요.</p>`}
+    </header>
+    ${gameNavigation(child, view)}
+    ${body}
+  </div>`;
+  if (focused) Array.from(app.querySelectorAll('[data-game-focus]'))
+    .find(button => button.dataset.gameFocus === focused)?.focus({ preventScroll: true });
+}
+
+function gameCategories(categories, selected) {
+  return `<div class="game-filters" role="group" aria-label="아이템 분류">
+    ${Object.entries(categories).map(([id, { label }]) => `
+      <button type="button" class="game-filter" data-action="game-category" data-id="${id}"
+        data-game-focus="category/${id}" aria-pressed="${id === selected}">${label}</button>`).join('')}
   </div>`;
 }
 
-function openShop(id, category = 'avatar') {
-  if (dialog.open) dialog.close();
-  state.shopCategory = Object.hasOwn(shopCatalog, category) ? category : 'avatar';
-  setView('shop', id);
+function itemArt(category, item, child) {
+  const part = item.part || category;
+  if (part === 'face' || part === 'top') {
+    return `<span class="game-item-art sprite-${part}" aria-hidden="true">
+      <img src="${e(avatarRoot + item.image)}" data-avatar-item="${e(item.id)}" alt="" draggable="false">
+    </span>`;
+  }
+  return `<span class="game-item-art room-item-art" aria-hidden="true">
+    ${item === defaultBackground ? roomScene(child, 'none') :
+      `<img src="${e(`${roomRoot}${category}/${item.image}`)}" alt="" draggable="false">`}
+  </span>`;
 }
 
-function selectShopCategory(category) {
-  if (state.view !== 'shop' || !Object.hasOwn(shopCatalog, category)) return;
-  state.shopCategory = category;
-  renderShop();
-  app.querySelector('.shop-category[aria-pressed="true"]')?.focus();
+function itemTile(child, category, item, { selected, label = '', disabled = false }) {
+  return `<button type="button" class="game-item" data-action="game-item" data-id="${e(item.id)}"
+    data-game-focus="item/${e(item.id)}" aria-pressed="${selected}" ${disabled ? 'disabled' : ''}>
+    ${itemArt(category, item, child)}
+    <span class="game-item-label"><strong>${e(item.label)}</strong>${label ? `<small>${e(label)}</small>` : ''}</span>
+  </button>`;
+}
+
+function outfitChanges(child) {
+  const changes = {};
+  for (const [part, { field, items }] of Object.entries(avatarParts)) {
+    const item = items.find(entry => entry.id === state.game.outfit[field]);
+    if (item && ownsItem(child, item) && avatarItem(child, part).id !== item.id) changes[field] = item.id;
+  }
+  return changes;
+}
+
+function renderWardrobe(child) {
+  const { category, saving } = state.game;
+  const { items } = avatarParts[category];
+  const active = profileType(child) === 'girl';
+  const changes = outfitChanges(child);
+  const preview = { ...child, ...changes };
+  const selected = avatarItem(preview, category);
+  const equipped = avatarItem(child, category);
+  const canApply = !active || Object.keys(changes).length > 0;
+  return `<div class="game-workbench">
+    <section class="game-stage wardrobe-stage" aria-label="아바타 미리보기">
+      <div class="game-stage-caption"><h2>미리보기</h2></div>
+      ${profileImage(preview, 'wardrobe-figure', 'girl')}
+    </section>
+    <section class="game-panel">
+      <h2>내 옷장</h2>
+      ${gameCategories(avatarParts, category)}
+      <div class="game-items">${items.filter(item => ownsItem(child, item)).map(item =>
+        itemTile(child, category, item, {
+          selected: selected.id === item.id,
+          label: active && equipped.id === item.id ? '착용 중' : '',
+          disabled: saving
+        })).join('')}</div>
+      <div class="game-footer">
+        ${active ? '' : '<p class="game-hint">착용하기를 누르면 미리보기의 아바타가 공부방에 표시돼요.</p>'}
+        <button type="button" class="btn primary" data-action="apply-game"
+          ${saving || !canApply ? 'disabled' : ''}>${saving ? '저장 중…' : '착용하기'}</button>
+      </div>
+    </section>
+  </div>`;
+}
+
+function renderRoomEditor(child) {
+  const { category, itemId, saving } = state.game;
+  const layout = roomLayout(child, state.game.layout || child);
+  const applied = roomLayout(child);
+  const changed = layout.roomBackground !== applied.roomBackground ||
+    roomSlots.some(({ id }) => layout.roomFurniture[id] !== applied.roomFurniture[id]);
+  const items = shopCatalog[category].items.filter(item => ownsItem(child, item, category));
+  const background = category === 'background';
+  const furnishing = !background && roomItem(child, 'furniture', itemId);
+  const placedSlot = roomSlots.find(({ id }) => layout.roomFurniture[id] === itemId);
+  if (background) items.unshift(defaultBackground);
+  return `<div class="game-workbench">
+    <section class="game-stage room-stage" aria-label="미니룸 미리보기">
+      <div class="game-stage-caption"><h2>미리보기</h2></div>
+      <div class="room-stage-preview">
+        ${roomScene(child, profileType(child), layout)}
+        ${furnishing ? roomSlots.map(({ id, label }) => `
+          <button type="button" class="room-target" data-action="room-slot" data-id="${id}"
+            data-game-focus="slot/${id}" data-room-slot="${id}"
+            aria-pressed="${id === placedSlot?.id}" ${saving ? 'disabled' : ''}>${label}</button>`).join('') : ''}
+      </div>
+    </section>
+    <section class="game-panel">
+      <h2>미니룸 보유함</h2>
+      ${gameCategories({ background: shopCatalog.background, furniture: shopCatalog.furniture }, category)}
+      ${items.length ? `<div class="game-items">${items.map(item => itemTile(child, category, item, {
+        selected: item.id === (background ? layout.roomBackground : itemId),
+        label: background && item.id === applied.roomBackground ? '사용 중' :
+          !background && Object.values(layout.roomFurniture).includes(item.id) ? '배치됨' : '',
+        disabled: saving
+      })).join('')}</div>` : '<p class="game-empty">보유한 가구가 없어요.</p>'}
+      <div class="game-footer">
+        ${furnishing ? '<p class="game-hint">방에서 놓을 자리를 눌러 주세요.</p>' : ''}
+        ${placedSlot && furnishing ? `<button type="button" class="btn" data-action="remove-furniture"
+          ${saving ? 'disabled' : ''}>가구 빼기</button>` : ''}
+        <button type="button" class="btn primary" data-action="apply-game"
+          ${saving || !changed ? 'disabled' : ''}>${saving ? '저장 중…' : '배치 저장'}</button>
+      </div>
+    </section>
+  </div>`;
+}
+
+function renderShop(child) {
+  const { category, itemId } = state.game;
+  const { items, label } = shopCatalog[category];
+  const selected = items.find(item => item.id === itemId);
+  const owned = selected && ownsItem(child, selected, category);
+  const missing = selected ? Math.max(0, selected.price - starBalance(child)) : 0;
+  const busy = pendingPurchases.has(child.id);
+  return `<div class="game-workbench shop-workbench">
+    <section class="game-panel">
+      <h2>판매 아이템</h2>
+      ${gameCategories(shopCatalog, category)}
+      ${items.length ? `<div class="game-items">${items.map(item => itemTile(child, category, item, {
+        selected: item.id === itemId,
+        label: ownsItem(child, item, category) ? '보유 중' : `★ ${item.price}`
+      })).join('')}</div>` : `<p class="game-empty">아직 판매 중인 ${label} 아이템이 없어요.</p>`}
+    </section>
+    ${items.length ? `<section class="game-stage shop-stage" aria-label="상품 미리보기">
+      ${selected ? `${selected.part ?
+        profileImage({ ...child, [avatarParts[selected.part].field]: selected.id,
+          avatarItems: { ...child.avatarItems, [selected.id]: true } }, 'wardrobe-figure', 'girl') :
+        itemArt(category, selected, child)}
+      <div class="shop-detail">
+        <h2>${e(selected.label)}</h2>
+        ${owned ? `<p class="game-hint">보유 중 · ${category === 'avatar' ? '아바타 옷장' : '미니룸 보유함'}</p>` : `
+          <button type="button" class="btn primary" data-action="buy-item"
+            ${missing || busy ? 'disabled' : ''}>${busy ? '구매 중…' : `별 ${selected.price}개로 구매`}</button>
+          ${missing ? `<p class="game-hint">별 ${missing}개가 더 필요해요.</p>` : ''}`}
+      </div>` : '<p class="game-empty">상품을 선택해 미리 보세요.</p>'}
+    </section>` : ''}
+  </div>`;
+}
+
+function chooseGameCategory(category) {
+  const categories = state.view === 'wardrobe' ? avatarParts : shopCatalog;
+  if (!state.game || !Object.hasOwn(categories, category) ||
+      (state.view === 'room-edit' && category === 'avatar')) return;
+  state.game.category = category;
+  state.game.itemId = null;
+  renderGameView();
+}
+
+function chooseGameItem(id) {
+  const child = selectedChild();
+  const game = state.game;
+  if (!child || !game || game.saving) return;
+  const { category } = game;
+  if (state.view === 'wardrobe') {
+    const { field, items } = avatarParts[category];
+    const item = items.find(entry => entry.id === id);
+    if (!item || !ownsItem(child, item)) return;
+    game.outfit[field] = id;
+  } else if (state.view === 'room-edit') {
+    if (category === 'background') {
+      if (id !== 'default' && !roomItem(child, category, id)) return;
+      game.layout = { ...roomLayout(child, game.layout || child), roomBackground: id };
+    } else {
+      if (!roomItem(child, category, id)) return;
+      game.itemId = id === game.itemId ? null : id;
+    }
+  } else if (state.view === 'shop') {
+    if (!shopCatalog[category].items.some(item => item.id === id)) return;
+    game.itemId = id;
+  }
+  renderGameView();
+  if (state.view === 'shop' && matchMedia('(max-width: 650px)').matches)
+    app.querySelector('.shop-detail')?.scrollIntoView({ block: 'nearest' });
+}
+
+function arrangeFurniture(slot) {
+  const child = selectedChild();
+  const game = state.game;
+  if (state.view !== 'room-edit' || !child || !game || game.saving ||
+      !roomItem(child, 'furniture', game.itemId)) return;
+  const layout = roomLayout(child, game.layout || child);
+  for (const { id } of roomSlots) {
+    if (layout.roomFurniture[id] === game.itemId) delete layout.roomFurniture[id];
+  }
+  if (roomSlots.some(({ id }) => id === slot)) layout.roomFurniture[slot] = game.itemId;
+  game.layout = layout;
+  renderGameView();
+}
+
+async function applyGameChanges() {
+  const child = selectedChild();
+  const game = state.game;
+  const view = state.view;
+  if (!child || !game || game.saving) return;
+  const wardrobe = view === 'wardrobe';
+  const fields = wardrobe ? outfitChanges(child) : roomLayout(child, game.layout || child);
+  if (wardrobe && profileType(child) !== 'girl') fields.avatarType = 'girl';
+  if (Object.keys(fields).length === 0) return;
+  game.saving = true;
+  renderGameView();
+  try {
+    await updateChild(child.id, fields);
+    game.outfit = {};
+    game.layout = null;
+    notify(wardrobe ? '아바타에 입혔어요.' : '미니룸을 저장했어요.');
+  } catch (err) {
+    console.error(err);
+    notify('저장하지 못했어요. 다시 눌러 주세요.');
+  } finally {
+    game.saving = false;
+    if (state.view === view && state.game === game) renderGameView();
+  }
 }
 
 function shopChange(child, item, category) {
-  const owned = ownsItem(child, item, category);
-  if (owned && category !== 'avatar') return { purchased: false };
+  if (ownsItem(child, item, category)) return { purchased: false };
   const balance = starBalance(child);
-  if (!owned && balance < item.price) return null;
-  const fields = category === 'avatar' ? { [item.field]: item.id, avatarType: 'girl' } : {};
-  if (!owned) {
-    const inventory = inventoryField(category);
-    fields.stars = balance - item.price;
-    fields[inventory] = { ...child[inventory], [inventoryKey(category, item.id)]: true };
-  }
-  return { fields, purchased: !owned };
+  if (balance < item.price) return null;
+  const inventory = inventoryField(category);
+  return {
+    purchased: true,
+    fields: {
+      stars: balance - item.price,
+      [inventory]: { ...child[inventory], [inventoryKey(category, item.id)]: true }
+    }
+  };
 }
 
-async function saveShopItem(id, item, category = 'avatar') {
+async function saveShopItem(id, item, category) {
   if (state.mode === 'demo') {
     return mutateDemo(data => {
       const child = data.children.find(entry => entry.id === id);
@@ -473,125 +613,26 @@ async function saveShopItem(id, item, category = 'avatar') {
   });
 }
 
-async function chooseShopItem(itemId) {
+async function buyGameItem() {
   const child = selectedChild();
-  const category = state.shopCategory;
+  if (state.view !== 'shop' || !child || pendingPurchases.has(child.id)) return;
+  const { category, itemId } = state.game;
   const item = shopCatalog[category].items.find(entry => entry.id === itemId);
-  if (state.view !== 'shop' || !child || !item || pendingPurchases.has(child.id)) return;
-  if (category !== 'avatar' && ownsItem(child, item, category)) {
-    roomDialog(child.id, category === 'background' ? item.id : undefined);
-    return;
-  }
+  if (!item || ownsItem(child, item, category)) return;
   pendingPurchases.add(child.id);
-  render();
+  renderGameView();
   try {
     const result = await saveShopItem(child.id, item, category);
     if (!result) notify('별이 부족해요.');
-    else if (category === 'avatar') notify(result.purchased ? '구매하고 바로 입었어요!' : '아바타에 입혔어요.');
-    else notify(result.purchased ? '구매했어요. 미니룸에 배치할 수 있어요.' : '이미 보유한 아이템이에요.');
+    else if (!result.purchased) notify('이미 보유한 아이템이에요.');
+    else notify(category === 'avatar' ? '내 옷장에 담았어요.' : '미니룸 보유함에 담았어요.');
   } catch (err) {
     console.error(err);
-    notify('저장하지 못했어요. 다시 눌러 주세요.');
+    notify('구매하지 못했어요. 다시 눌러 주세요.');
   } finally {
     pendingPurchases.delete(child.id);
     render();
   }
-}
-
-function avatarDialog(id) {
-  const child = state.children.find(item => item.id === id);
-  if (!child) return;
-  const parts = Object.entries(avatarParts);
-  const selections = Object.fromEntries(parts.map(([part]) => {
-    const item = avatarItem(child, part);
-    return [part, { selected: item, saved: item, latest: 0, confirmed: 0 }];
-  }));
-  dialog.innerHTML = `
-    <section class="avatar-editor" aria-labelledby="avatar-editor-title">
-      <h2 id="avatar-editor-title">아바타 꾸미기</h2>
-      <div class="avatar-editor-body">
-        ${profileImage(child, 'portrait', 'girl')}
-        <div class="avatar-editor-options">
-          ${parts.map(([part, { label, items }]) => `
-            <fieldset class="avatar-options">
-              <legend>${label}</legend>
-              <div>${items.filter(item => ownsItem(child, item)).map(item => `<button type="button" class="btn avatar-option"
-                data-part="${part}" data-item="${item.id}"
-                aria-pressed="${item.id === selections[part].selected.id}">
-                ${part === 'top' ? '<span class="avatar-swatch" aria-hidden="true"></span>' : ''}
-                ${item.label}</button>`).join('')}</div>
-            </fieldset>`).join('')}
-          ${profileType(child) !== 'girl' ? '<p class="avatar-editor-hint">아이템을 고르면 이 아바타가 공부방에 표시돼요.</p>' : ''}
-        </div>
-      </div>
-      <div class="form-actions avatar-editor-footer">
-        <p class="profile-status" role="status"></p>
-        <button type="button" class="btn primary" data-action="close">완료</button>
-      </div>
-    </section>`;
-  const editor = dialog.querySelector('.avatar-editor');
-  const status = editor.querySelector('.profile-status');
-  const hint = editor.querySelector('.avatar-editor-hint');
-  let pending = 0;
-  let failed = false;
-
-  function select(part, item) {
-    selections[part].selected = item;
-    const layer = editor.querySelector(`[data-avatar-layer="${part}"]`);
-    if (layer.getAttribute('src') !== avatarRoot + item.image) layer.src = avatarRoot + item.image;
-    layer.dataset.avatarItem = item.id;
-    editor.querySelectorAll(`[data-part="${part}"]`).forEach(button => {
-      button.setAttribute('aria-pressed', String(button.dataset.item === item.id));
-    });
-  }
-
-  editor.addEventListener('click', async event => {
-    const button = event.target.closest('.avatar-option');
-    if (!button) return;
-    const { part, item: itemId } = button.dataset;
-    const choice = selections[part];
-    const item = avatarParts[part].items.find(option => option.id === itemId);
-    const current = state.children.find(entry => entry.id === id);
-    if (!current || !item || !ownsItem(current, item)) return;
-    const activate = profileType(current) !== 'girl';
-    if (choice.selected.id === item.id && !activate) return;
-
-    const revision = ++choice.latest;
-    select(part, item);
-    if (pending === 0) failed = false;
-    pending++;
-    status.textContent = '저장 중…';
-    status.classList.remove('error');
-    try {
-      const fields = { [avatarParts[part].field]: item.id };
-      if (activate) fields.avatarType = 'girl';
-      await updateChild(id, fields);
-      if (revision > choice.confirmed) {
-        choice.saved = item;
-        choice.confirmed = revision;
-      }
-      if (hint) hint.hidden = true;
-    } catch (err) {
-      console.error(err);
-      if (revision === choice.latest) {
-        select(part, choice.saved);
-        failed = true;
-      }
-    } finally {
-      pending--;
-      if (pending === 0) {
-        status.textContent = failed ? '저장하지 못한 선택이 있어요. 다시 눌러 주세요.' : '저장했어요.';
-        status.classList.toggle('error', failed);
-        if (failed && (!dialog.open || !dialog.contains(editor))) notify(status.textContent);
-      }
-    }
-  });
-  dialog.setAttribute('aria-labelledby', 'avatar-editor-title');
-  dialog.addEventListener('close', () => {
-    dialog.removeAttribute('aria-labelledby');
-    if (state.view === 'child' && state.childId === id) app.querySelector('[data-action="dress-avatar"]')?.focus();
-  }, { once: true });
-  dialog.showModal();
 }
 
 function childDialog(id) {
@@ -731,7 +772,7 @@ async function deleteChild(id) {
     notify('삭제 중 오류가 발생했습니다.');
   }
 }
-document.addEventListener('click',async ev=>{const b=ev.target.closest('[data-action]');if(!b||b.disabled)return;const {action,id,date,n,type}=b.dataset;switch(action){case'home':if(state.mode)setView('home');break;case'admin':if(state.mode)setView('admin');break;case'child':setView('child',id);break;case'plans':setView('plans',id);break;case'demo':startDemo();break;case'google':await googleLogin();break;case'logout':await logout();break;case'date':selectDate(date);break;case'month':monthShift(Number(n));break;case'week':selectDate(shift(state.date,Number(n)));break;case'today':selectDate(today());break;case'toggle':await toggle(id,date);break;case'add-child':childDialog();break;case'edit-child':childDialog(id);break;case'dress-avatar':avatarDialog(id);break;case'decorate-room':roomDialog(id);break;case'shop':openShop(id,type);break;case'shop-category':selectShopCategory(id);break;case'return-room':state.view='child';render();window.scrollTo(0,0);break;case'shop-item':await chooseShopItem(id);break;case'delete-child':await deleteChild(id);break;case'add-task':taskDialog(null,type);break;case'edit-task':taskDialog(id);break;case'delete-task':await deleteTask(id);break;case'close':dialog.close();break;}});
+document.addEventListener('click',async ev=>{const b=ev.target.closest('[data-action]');if(!b||b.disabled)return;const {action,id,date,n,type}=b.dataset;switch(action){case'home':if(state.mode)setView('home');break;case'admin':if(state.mode)setView('admin');break;case'child':setView('child',id);break;case'plans':setView('plans',id);break;case'demo':startDemo();break;case'google':await googleLogin();break;case'logout':await logout();break;case'date':selectDate(date);break;case'month':monthShift(Number(n));break;case'week':selectDate(shift(state.date,Number(n)));break;case'today':selectDate(today());break;case'toggle':await toggle(id,date);break;case'add-child':childDialog();break;case'edit-child':childDialog(id);break;case'open-game':openGame(type,id);break;case'game-category':chooseGameCategory(id);break;case'game-item':chooseGameItem(id);break;case'room-slot':arrangeFurniture(id);break;case'remove-furniture':arrangeFurniture();break;case'apply-game':await applyGameChanges();break;case'buy-item':await buyGameItem();break;case'return-room':leaveGame();break;case'delete-child':await deleteChild(id);break;case'add-task':taskDialog(null,type);break;case'edit-task':taskDialog(id);break;case'delete-task':await deleteTask(id);break;case'close':dialog.close();break;}});
 let lastToday=today();
 function refreshDateBoundary(){const current=today();if(current===lastToday)return;const wasToday=state.date===lastToday;lastToday=current;if(state.view==='child'&&wasToday)resetDate();if(state.view==='home'||state.view==='child')render();}
 window.addEventListener('focus',refreshDateBoundary);
