@@ -280,7 +280,13 @@ const avatarParts = {
       { id: 'big-laugh', label: '활짝 웃음', image: 'face/얼굴_활짝웃음.png', price: 100 },
       { id: 'surprised', label: '깜짝 놀람', image: 'face/얼굴_깜짝놀람.png', price: 100 },
       { id: 'pout', label: '뾰로통', image: 'face/얼굴_뾰로통.png', price: 100 },
-      { id: 'sleepy', label: '졸린 표정', image: 'face/얼굴_졸린표정.png', price: 100 }
+      { id: 'sleepy', label: '졸린 표정', image: 'face/얼굴_졸린표정.png', price: 100 },
+      { id: 'round-button-smile', label: '동그란 눈의 미소', image: 'face/얼굴_동그란눈미소.png', price: 100 },
+      { id: 'calm-almond', label: '차분한 아몬드 눈매', image: 'face/얼굴_차분한아몬드눈.png', price: 100 },
+      { id: 'shy-downturned', label: '수줍은 처진 눈매', image: 'face/얼굴_수줍은처진눈.png', price: 100 },
+      { id: 'mischievous-upturned', label: '장난기 있는 눈매', image: 'face/얼굴_장난기올라간눈.png', price: 100 },
+      { id: 'curious-folded-lids', label: '쌍꺼풀 눈의 호기심', image: 'face/얼굴_쌍꺼풀호기심.png', price: 100 },
+      { id: 'freckled-grin', label: '주근깨와 활짝 웃음', image: 'face/얼굴_주근깨활짝웃음.png', price: 100 }
     ]
   },
   top: {
