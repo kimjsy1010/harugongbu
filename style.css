@@ -337,7 +337,7 @@ body:has(.miniroom-window[open]) { overflow: hidden; }
   color: #344760;
 }
 .game-stage-caption h2 { font-size: 13px; }
-.wardrobe-stage, .shop-stage:has(.wardrobe-figure) {
+.wardrobe-stage, .avatar-shop-workbench .wardrobe-figure {
   background:
     radial-gradient(ellipse 32% 5% at 50% 93%, #b9a9d0 0 97%, transparent 100%),
     radial-gradient(ellipse at 50% 30%, #fcf9ff 5%, #eee8fa 56%, #dfd5f0 100%);
@@ -502,8 +502,6 @@ body:has(.miniroom-window[open]) { overflow: hidden; }
   font-size: 14px;
 }
 .shop-workbench { grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr); }
-.shop-stage .wardrobe-figure { height: 226px; }
-.shop-stage:has(.wardrobe-figure) { background-size: 100% 245px; background-repeat: no-repeat; }
 .shop-stage > .room-item-art { max-width: 260px; margin-inline: auto; }
 .shop-detail {
   display: grid;
@@ -516,6 +514,49 @@ body:has(.miniroom-window[open]) { overflow: hidden; }
   background: #fffaf0;
 }
 .shop-detail h2 { font-size: 17px; }
+.miniroom-window.avatar-shop-window {
+  height: min(780px, calc(100dvh - 36px));
+  overflow: hidden;
+}
+.avatar-shop-window #miniroom-content {
+  display: grid;
+  height: 100%;
+  grid-template-rows: auto minmax(0, 1fr);
+}
+.avatar-shop-window .miniroom-window-body { min-height: 0; }
+.avatar-shop-workbench {
+  height: 100%;
+  grid-template-rows: minmax(0, 1fr);
+  align-items: stretch;
+}
+.avatar-shop-workbench .game-panel {
+  display: grid;
+  grid-template-rows: auto auto minmax(0, 1fr);
+  min-height: 0;
+  padding-bottom: 10px;
+}
+.shop-item-list {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  scrollbar-gutter: stable;
+  padding: 5px;
+}
+.shop-item-list:focus-visible { outline: 2px solid #687ec7; outline-offset: -2px; }
+.avatar-shop-workbench .shop-stage {
+  display: grid;
+  align-self: start;
+  max-height: 100%;
+  overflow-y: auto;
+  gap: 10px;
+}
+.avatar-shop-workbench .wardrobe-figure {
+  width: 100%;
+  height: clamp(100px, 37dvh, 280px);
+  border-radius: 11px;
+}
+.avatar-shop-workbench .shop-detail { min-width: 0; margin: 0; }
+.avatar-shop-workbench .shop-detail .btn { max-width: 100%; white-space: normal; }
 .miniroom-window button:focus-visible, .miniroom-enter:focus-visible {
   outline: 3px solid #687ec7;
   outline-offset: 2px;
@@ -546,10 +587,29 @@ body:has(.miniroom-window[open]) { overflow: hidden; }
   .miniroom-menu-row h2 { grid-column: 1 / -1; padding: 2px 0; font-size: 13px; }
   .miniroom-menu-button { padding-inline: 4px; font-size: 13px; }
   .game-workbench, .shop-workbench { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .miniroom-window.avatar-shop-window { height: 100dvh; }
+  .avatar-shop-window .miniroom-window-body { padding-bottom: max(10px, env(safe-area-inset-bottom)); }
+  .avatar-shop-workbench { grid-template-rows: auto minmax(0, 1fr); gap: 8px; }
+  .avatar-shop-workbench .shop-stage { grid-row: 1; }
+  .avatar-shop-workbench .game-panel { padding: 10px 8px 6px; }
+  .avatar-shop-workbench .game-filters { margin: 6px 0 4px; }
   .wardrobe-stage { min-height: 246px; padding: 8px; }
   .wardrobe-figure { height: clamp(230px, 44vw, 300px); }
   .room-stage-preview > .miniroom { aspect-ratio: 1.55; }
   .game-stage, .game-panel { border-radius: 15px; }
+}
+@media (max-width: 650px), (max-height: 450px) {
+  .avatar-shop-workbench .shop-stage {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr);
+    align-items: center;
+    gap: 8px;
+    padding: 8px;
+  }
+  .avatar-shop-workbench .wardrobe-figure { height: clamp(74px, 18dvh, 150px); }
+  .avatar-shop-workbench .shop-detail { gap: 5px; padding: 8px; }
+  .avatar-shop-workbench .shop-detail h2 { font-size: 15px; }
+  .avatar-shop-workbench .shop-detail .btn { padding: 7px 9px; }
+  .avatar-shop-workbench .shop-stage .game-empty { min-height: 0; padding: 10px; }
 }
 @media (max-width: 520px) {
   .room-heading .avatar { width: 52px; height: 58px; }

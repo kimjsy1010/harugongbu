@@ -511,9 +511,13 @@ function renderGameView() {
   const game = state.game;
   if (!child || !game) return;
   const page = gamePages[game.view];
+  const avatarShop = game.view === 'avatar-shop';
+  const catalog = avatarShop ? miniroomContent.querySelector('.shop-item-list') : null;
+  const catalogScroll = catalog && catalog.dataset.category === game.category ? catalog.scrollTop : 0;
   const focused = miniroomContent.contains(document.activeElement) ? document.activeElement.dataset.gameFocus : null;
   const roomTitle = `${e(child.name)}의 미니룸`;
   const title = page?.title || roomTitle;
+  miniroomWindow.classList.toggle('avatar-shop-window', avatarShop);
   miniroomContent.innerHTML = `
     <header class="miniroom-window-header">
       <div class="miniroom-window-heading">
@@ -529,6 +533,7 @@ function renderGameView() {
     <div class="miniroom-window-body${page?.shop ? ' game-shop' : ''}">
       ${page ? page.render(child) : renderMiniroom(child)}
     </div>`;
+  if (avatarShop) miniroomContent.querySelector('.shop-item-list').scrollTop = catalogScroll;
   if (focused) Array.from(miniroomContent.querySelectorAll('[data-game-focus]'))
     .find(element => element.dataset.gameFocus === focused)?.focus({ preventScroll: true });
 }
@@ -678,21 +683,25 @@ function renderShop(child) {
   const storageLabel = avatar ? '아바타 꾸미기' : '미니룸 보유함';
   const missing = selected ? Math.max(0, selected.price - starBalance(child)) : 0;
   const busy = pendingPurchases.has(child.id);
-  return `<div class="game-workbench shop-workbench">
+  const figure = avatar ? profileImage(selected ? {
+    ...child,
+    [avatarParts[selected.part].field]: selected.id,
+    avatarItems: { ...child.avatarItems, [selected.id]: true }
+  } : child, 'wardrobe-figure', previewType) : selected ? itemArt(category, selected, child) : '';
+  const listing = items.length ? gameItemGrid(category, items, item => itemTile(child, catalogCategory, item, {
+    selected: item.id === itemId,
+    label: item.price === 0 ? '무료' : ownsItem(child, item, catalogCategory) ? '보유 중' : `★ ${item.price}`
+  })) : `<p class="game-empty">아직 판매 중인 ${label} 아이템이 없어요.</p>`;
+  return `<div class="game-workbench shop-workbench${avatar ? ' avatar-shop-workbench' : ''}">
     <section class="game-panel">
       <h2>판매 아이템</h2>
       ${gameCategories(categories, category, avatar ? 'avatar-part' : undefined)}
-      ${items.length ? gameItemGrid(category, items, item => itemTile(child, catalogCategory, item, {
-        selected: item.id === itemId,
-        label: item.price === 0 ? '무료' : ownsItem(child, item, catalogCategory) ? '보유 중' : `★ ${item.price}`
-      })) : `<p class="game-empty">아직 판매 중인 ${label} 아이템이 없어요.</p>`}
+      ${avatar ? `<div class="shop-item-list" data-category="${e(category)}" data-game-focus="shop-items"
+        role="region" aria-label="판매 목록" tabindex="0">${listing}</div>` : listing}
     </section>
-    ${items.length ? `<section class="game-stage shop-stage" aria-label="상품 미리보기">
-      ${selected ? `${selected.part ?
-        profileImage({ ...child, [avatarParts[selected.part].field]: selected.id,
-          avatarItems: { ...child.avatarItems, [selected.id]: true } }, 'wardrobe-figure', previewType) :
-        itemArt(category, selected, child)}
-      <div class="shop-detail">
+    ${avatar || items.length ? `<section class="game-stage shop-stage" aria-label="상품 미리보기">
+      ${figure}
+      ${selected ? `<div class="shop-detail">
         <h2>${e(selected.label)}</h2>
         ${owned ? `<p class="game-hint">${included ? '무료 기본 아이템' : '보유 중'} · ${storageLabel}</p>` : `
           <button type="button" class="btn primary" data-action="buy-item"
@@ -736,7 +745,7 @@ function chooseGameItem(id) {
     game.itemId = id;
   }
   renderGameView();
-  if (shop && matchMedia('(max-width: 650px)').matches)
+  if (view === 'room-shop' && matchMedia('(max-width: 650px)').matches)
     miniroomContent.querySelector('.shop-detail')?.scrollIntoView({ block: 'nearest' });
 }
 
