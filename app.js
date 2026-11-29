@@ -269,7 +269,7 @@ const avatarParts = {
       { id: 'sport', label: '스포츠 머리', image: 'hair/머리_스포츠.png?v=2', group: 'boy', price: 60 },
       { id: 'curly', label: '갈색 곱슬머리', image: 'hair/머리_갈색곱슬머리.png', group: 'boy', price: 60 },
       { id: 'black-middle-part', label: '검은 가르마', image: 'hair/머리_검은가르마.png', group: 'boy', price: 100 },
-      { id: 'chestnut-quiff', label: '밤색 올린 머리', image: 'hair/머리_밤색올린머리.png', group: 'boy', price: 100 },
+      { id: 'chestnut-quiff', label: '밤색 올린 머리', image: 'hair/머리_밤색올린머리.png?v=2', group: 'boy', price: 100 },
       { id: 'light-brown-fringe', label: '연갈색 내린 머리', image: 'hair/머리_연갈색내린머리.png', group: 'boy', price: 100 }
     ]
   },
