@@ -296,8 +296,12 @@ const avatarParts = {
   },
   shoes: {
     label: '신발', field: 'avatarShoes', items: [
-      { id: 'pink-sneakers', label: '흰 양말과 분홍 운동화', image: 'shoes/신발_흰양말_분홍운동화.png' },
-      { id: 'blue-sneakers', label: '흰 양말과 파란 운동화', image: 'shoes/신발_흰양말_파란운동화.png', price: 0 }
+      { id: 'pink-sneakers', label: '흰 양말과 분홍 운동화', image: 'shoes/신발_흰양말_분홍운동화.png', group: 'girl' },
+      { id: 'blue-sneakers', label: '흰 양말과 파란 운동화', image: 'shoes/신발_흰양말_파란운동화.png', group: 'boy', price: 0 },
+      { id: 'cherry-mary-janes', label: '체리색 메리제인', image: 'shoes/신발_흰양말_체리메리제인.png', group: 'girl', price: 100 },
+      { id: 'lilac-velcro', label: '라일락 벨크로 운동화', image: 'shoes/신발_흰양말_라일락벨크로운동화.png', group: 'girl', price: 100 },
+      { id: 'green-high-tops', label: '초록 하이탑', image: 'shoes/신발_흰양말_초록하이탑.png', group: 'boy', price: 100 },
+      { id: 'brown-boots', label: '갈색 워커', image: 'shoes/신발_흰양말_갈색워커.png', group: 'boy', price: 100 }
     ]
   }
 };
@@ -552,7 +556,7 @@ function itemTile(child, category, item, { selected, label = '', disabled = fals
 
 function gameItemGrid(part, items, renderTile) {
   const grid = entries => `<div class="game-items">${entries.map(renderTile).join('')}</div>`;
-  if (!['hair', 'top', 'bottom'].includes(part)) return grid(items);
+  if (!['hair', 'top', 'bottom', 'shoes'].includes(part)) return grid(items);
   return [['girl', '여아 스타일'], ['boy', '남아 스타일'], ['shared', '공용 스타일']].map(([group, title]) => {
     const styles = items.filter(item => item.group === group);
     if (!styles.length) return '';
