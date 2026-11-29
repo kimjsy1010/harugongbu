@@ -275,10 +275,14 @@ const avatarParts = {
   },
   top: {
     label: '상의', field: 'avatarTop', items: [
-      { id: 'pink', label: '분홍 반팔', image: 'tops/상의_분홍반팔티셔츠.png' },
-      { id: 'blue', label: '하늘색 반팔', image: 'tops/상의_하늘색반팔티셔츠.png' },
-      { id: 'mint', label: '민트색 반팔', image: 'tops/상의_하늘색반팔티셔츠.png', price: 60 },
-      { id: 'lavender', label: '연보라색 반팔', image: 'tops/상의_하늘색반팔티셔츠.png', price: 100 }
+      { id: 'pink', label: '분홍 반팔', image: 'tops/상의_분홍반팔티셔츠.png', group: 'girl' },
+      { id: 'blue', label: '하늘색 반팔', image: 'tops/상의_하늘색반팔티셔츠.png', group: 'boy' },
+      { id: 'ribbon-blouse', label: '리본 블라우스', image: 'tops/상의_리본블라우스.png', group: 'girl', price: 100 },
+      { id: 'coral-cardigan', label: '코랄 반팔 가디건', image: 'tops/상의_코랄반팔가디건.png', group: 'girl', price: 100 },
+      { id: 'teal-polo', label: '청록 폴로 셔츠', image: 'tops/상의_청록폴로셔츠.png', group: 'boy', price: 100 },
+      { id: 'mustard-varsity', label: '머스터드 야구 재킷', image: 'tops/상의_머스터드야구재킷.png', group: 'boy', price: 100 },
+      { id: 'mint', label: '민트색 반팔', image: 'tops/상의_하늘색반팔티셔츠.png', group: 'shared', price: 60 },
+      { id: 'lavender', label: '연보라색 반팔', image: 'tops/상의_하늘색반팔티셔츠.png', group: 'shared', price: 100 }
     ]
   },
   bottom: {
@@ -544,11 +548,11 @@ function itemTile(child, category, item, { selected, label = '', disabled = fals
 
 function gameItemGrid(part, items, renderTile) {
   const grid = entries => `<div class="game-items">${entries.map(renderTile).join('')}</div>`;
-  if (part !== 'hair') return grid(items);
-  return [['girl', '여아 스타일'], ['boy', '남아 스타일']].map(([group, title]) => {
+  if (part !== 'hair' && part !== 'top') return grid(items);
+  return [['girl', '여아 스타일'], ['boy', '남아 스타일'], ['shared', '공용 스타일']].map(([group, title]) => {
     const styles = items.filter(item => item.group === group);
     if (!styles.length) return '';
-    return `<section class="hair-group"><h3>${title}</h3>${grid(styles)}</section>`;
+    return `<section class="avatar-style-group"><h3>${title}</h3>${grid(styles)}</section>`;
   }).join('');
 }
 
