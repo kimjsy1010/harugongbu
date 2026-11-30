@@ -461,8 +461,15 @@ body:has(.miniroom-window[open]) { overflow: hidden; }
 .game-item-art.sprite-face > img { width: 238%; transform: translate(-50%, -30.5%); }
 .game-item-art.sprite-top > img { width: 175%; transform: translate(-50%, -56.25%); }
 .game-item-art.sprite-bottom > img { width: 215%; transform: translate(-50%, -71.7%); }
-.game-item-art.sprite-bottom > img[data-avatar-item="navy-pleated-skirt"] { width: 194%; transform: translate(-50%, -72.2%); }
-.game-item-art.sprite-bottom > img[data-avatar-item="navy-joggers"] { width: 200%; transform: translate(-50%, -75.6%); }
+.game-item-art.sprite-bottom > img:is(
+  [data-avatar-item="navy-pleated-skirt"], [data-avatar-item="rose-button-skirt"], [data-avatar-item="sage-wrap-skort"]
+) { width: 194%; transform: translate(-50%, -72.2%); }
+.game-item-art.sprite-bottom > img:is(
+  [data-avatar-item="sky-bow-culottes"], [data-avatar-item="forest-check-crops"]
+) { width: 205%; transform: translate(-50%, -73.8%); }
+.game-item-art.sprite-bottom > img:is(
+  [data-avatar-item="navy-joggers"], [data-avatar-item="charcoal-pleated-slacks"], [data-avatar-item="brick-track-pants"]
+) { width: 200%; transform: translate(-50%, -75.6%); }
 .game-item-art.sprite-shoes > img { width: 230%; transform: translate(-50%, -90.65%); }
 .room-item-art > .miniroom { height: 100%; margin: 0; border: 0; border-radius: 0; }
 .game-item-label {

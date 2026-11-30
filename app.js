@@ -371,7 +371,15 @@ const avatarParts = {
       { id: 'navy-pleated-skirt', label: '남색 주름치마', image: 'bottoms/하의_남색주름치마.png', group: 'girl', price: 35 },
       { id: 'lavender-denim-shorts', label: '연보라 데님 반바지', image: 'bottoms/하의_연보라데님반바지.png', group: 'girl', price: 35 },
       { id: 'khaki-cargo-shorts', label: '카키 카고 반바지', image: 'bottoms/하의_카키카고반바지.png', group: 'boy', price: 35 },
-      { id: 'navy-joggers', label: '남색 조거 팬츠', image: 'bottoms/하의_남색조거팬츠.png', group: 'boy', price: 35 }
+      { id: 'navy-joggers', label: '남색 조거 팬츠', image: 'bottoms/하의_남색조거팬츠.png', group: 'boy', price: 35 },
+      { id: 'rose-button-skirt', label: '말린장미 단추 치마', image: 'bottoms/하의_말린장미단추치마.png', group: 'girl', price: 35 },
+      { id: 'sage-wrap-skort', label: '세이지 랩 치마바지', image: 'bottoms/하의_세이지랩치마바지.png', group: 'girl', price: 40 },
+      { id: 'butter-embroidered-shorts', label: '버터색 꽃자수 반바지', image: 'bottoms/하의_버터색꽃자수반바지.png', group: 'girl', price: 30 },
+      { id: 'sky-bow-culottes', label: '하늘색 리본 큐롯', image: 'bottoms/하의_하늘색리본큐롯.png', group: 'girl', price: 35 },
+      { id: 'indigo-rollup-shorts', label: '진청 롤업 반바지', image: 'bottoms/하의_진청롤업반바지.png', group: 'boy', price: 30 },
+      { id: 'forest-check-crops', label: '숲빛 체크 7부 바지', image: 'bottoms/하의_숲빛체크7부바지.png', group: 'boy', price: 35 },
+      { id: 'charcoal-pleated-slacks', label: '먹색 핀턱 슬랙스', image: 'bottoms/하의_먹색핀턱슬랙스.png', group: 'boy', price: 40 },
+      { id: 'brick-track-pants', label: '벽돌색 트랙 팬츠', image: 'bottoms/하의_벽돌색트랙팬츠.png', group: 'boy', price: 35 }
     ]
   },
   shoes: {
