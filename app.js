@@ -350,7 +350,19 @@ const avatarParts = {
       { id: 'teal-polo', label: '청록 폴로 셔츠', image: 'tops/상의_청록폴로셔츠.png', group: 'boy', price: 100 },
       { id: 'mustard-varsity', label: '머스터드 야구 재킷', image: 'tops/상의_머스터드야구재킷.png', group: 'boy', price: 100 },
       { id: 'mint', label: '민트색 반팔', image: 'tops/상의_하늘색반팔티셔츠.png', group: 'shared', price: 60 },
-      { id: 'lavender', label: '연보라색 반팔', image: 'tops/상의_하늘색반팔티셔츠.png', group: 'shared', price: 100 }
+      { id: 'lavender', label: '연보라색 반팔', image: 'tops/상의_하늘색반팔티셔츠.png', group: 'shared', price: 100 },
+      { id: 'olive-safari-shirt', label: '올리브 사파리 셔츠', image: 'tops/상의_올리브사파리셔츠.png', group: 'boy', price: 120 },
+      { id: 'navy-zip-hoodie', label: '남색 후드 집업', image: 'tops/상의_남색후드집업.png', group: 'boy', price: 180 },
+      { id: 'burgundy-rugby-shirt', label: '버건디 럭비 셔츠', image: 'tops/상의_버건디럭비셔츠.png', group: 'boy', price: 150 },
+      { id: 'denim-layered-vest', label: '데님 레이어드 조끼', image: 'tops/상의_데님레이어드조끼.png', group: 'boy', price: 150 },
+      { id: 'lilac-ruffle-blouse', label: '라일락 프릴 블라우스', image: 'tops/상의_라일락프릴블라우스.png', group: 'girl', price: 150 },
+      { id: 'berry-knit-vest', label: '베리색 니트 조끼', image: 'tops/상의_베리색니트조끼.png', group: 'girl', price: 150 },
+      { id: 'cream-daisy-sweatshirt', label: '데이지 맨투맨', image: 'tops/상의_데이지맨투맨.png', group: 'girl', price: 120 },
+      { id: 'peach-sailor-blouse', label: '살구색 세일러 블라우스', image: 'tops/상의_살구색세일러블라우스.png', group: 'girl', price: 180 },
+      { id: 'ocean-striped-tee', label: '바다 줄무늬 반팔', image: 'tops/상의_바다줄무늬반팔.png', group: 'shared', price: 120 },
+      { id: 'forest-pullover', label: '숲빛 후드티', image: 'tops/상의_숲빛후드티.png', group: 'shared', price: 150 },
+      { id: 'periwinkle-windbreaker', label: '보랏빛 바람막이', image: 'tops/상의_보랏빛바람막이.png', group: 'shared', price: 180 },
+      { id: 'honey-plaid-shirt', label: '꿀빛 체크 셔츠', image: 'tops/상의_꿀빛체크셔츠.png', group: 'shared', price: 150 }
     ]
   },
   bottom: {
