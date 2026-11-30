@@ -863,13 +863,13 @@ function childDialog(id) {
   let type = initialType;
   let saving = false;
   const choices = [
-    ['girl', '꾸미기 아바타'], ['boy', '남아 기본형'], ['none', '사용 안 함']
+    ['girl', '여아 기본형'], ['boy', '남아 기본형']
   ];
   if (validPhoto(child?.photo)) choices.push(['photo', '등록된 사진']);
   const options = choices.map(([value, label]) => `
     <label class="profile-option">
       <input type="radio" name="profile" value="${value}" ${value === type ? 'checked' : ''}>
-      <span>${value === 'none' ? '' : profileImage(child, 'profile-thumb', value)}${label}</span>
+      <span>${profileImage(child, 'profile-thumb', value)}${label}</span>
     </label>`).join('');
   dialog.innerHTML = `
     <form id="child-form">
