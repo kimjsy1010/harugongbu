@@ -619,3 +619,7 @@ body:has(.miniroom-window[open]) { overflow: hidden; }
   .room-heading { gap: 8px; margin-bottom: 13px; }
   .room-actions { gap: 0; }
 }
+
+/* Saturday and Sunday are the last two columns of the Monday-first calendar. */
+.calendar > .day:nth-child(7n + 6) .day-number { color: #1d4ed8; }
+.calendar > .day:nth-child(7n) .day-number { color: #b4232a; }
