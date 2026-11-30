@@ -413,7 +413,16 @@ const shopCatalog = {
   // Room items use { id, label, image, price }, with image relative to its category folder.
   background: {
     label: '배경', items: [
-      { id: 'sunny-mint-room', label: '햇살 드는 민트방', image: '배경_햇살드는민트방.webp', price: 40 }
+      { id: 'sunny-mint-room', label: '햇살 드는 민트방', image: '배경_햇살드는민트방.webp', price: 40 },
+      { id: 'peach-morning-room', label: '복숭아빛 아침방', image: '배경_복숭아빛아침방.webp', price: 40 },
+      { id: 'starlit-attic', label: '별밤 다락방', image: '배경_별밤다락방.webp', price: 40 },
+      { id: 'rainy-window-room', label: '빗소리 창가방', image: '배경_빗소리창가방.webp', price: 40 },
+      { id: 'snowy-winter-room', label: '눈 내리는 겨울방', image: '배경_눈내리는겨울방.webp', price: 40 },
+      { id: 'ocean-view-room', label: '바다 전망방', image: '배경_바다전망방.webp', price: 40 },
+      { id: 'cherry-blossom-room', label: '벚꽃 마루방', image: '배경_벚꽃마루방.webp', price: 40 },
+      { id: 'autumn-forest-room', label: '단풍 드는 숲방', image: '배경_단풍드는숲방.webp', price: 40 },
+      { id: 'lemon-check-room', label: '레몬 체크방', image: '배경_레몬체크방.webp', price: 40 },
+      { id: 'greenhouse-room', label: '초록 온실방', image: '배경_초록온실방.webp', price: 40 }
     ]
   },
   furniture: { label: '가구', items: [] }
@@ -601,13 +610,12 @@ function renderGameView() {
   const game = state.game;
   if (!child || !game) return;
   const page = gamePages[game.view];
-  const avatarItemsPage = game.view === 'wardrobe' || game.view === 'avatar-shop';
-  const itemList = avatarItemsPage ? miniroomContent.querySelector('.avatar-item-list') : null;
+  const itemList = miniroomContent.querySelector('.game-item-list');
   const listScroll = itemList && itemList.dataset.category === game.category ? itemList.scrollTop : 0;
   const focused = miniroomContent.contains(document.activeElement) ? document.activeElement.dataset.gameFocus : null;
   const roomTitle = `${e(child.name)}의 미니룸`;
   const title = page?.title || roomTitle;
-  miniroomWindow.classList.toggle('avatar-items-window', avatarItemsPage);
+  miniroomWindow.classList.toggle('item-list-window', Boolean(page));
   miniroomContent.innerHTML = `
     <header class="miniroom-window-header">
       <div class="miniroom-window-heading">
@@ -623,7 +631,7 @@ function renderGameView() {
     <div class="miniroom-window-body${page?.shop ? ' game-shop' : ''}">
       ${page ? page.render(child) : renderMiniroom(child)}
     </div>`;
-  if (avatarItemsPage) miniroomContent.querySelector('.avatar-item-list').scrollTop = listScroll;
+  if (page) miniroomContent.querySelector('.game-item-list').scrollTop = listScroll;
   if (focused) Array.from(miniroomContent.querySelectorAll('[data-game-focus]'))
     .find(element => element.dataset.gameFocus === focused)?.focus({ preventScroll: true });
 }
@@ -647,7 +655,7 @@ function itemArt(category, item, child) {
   }
   return `<span class="game-item-art room-item-art" aria-hidden="true">
     ${item === defaultBackground ? roomScene(child, 'none', { roomBackground: item.id }) :
-      `<img src="${e(`${roomRoot}${category}/${item.image}`)}" alt="" draggable="false">`}
+      `<img src="${e(`${roomRoot}${category}/${item.image}`)}" alt="" loading="lazy" draggable="false">`}
   </span>`;
 }
 
@@ -669,8 +677,8 @@ function gameItemGrid(part, items, renderTile) {
   }).join('');
 }
 
-function avatarItemList(category, label, items) {
-  return `<div class="avatar-item-list" data-category="${e(category)}" data-game-focus="avatar-items"
+function gameItemList(category, label, items) {
+  return `<div class="game-item-list" data-category="${e(category)}" data-game-focus="item-list"
     role="region" aria-label="${e(label)}" tabindex="0">${items}</div>`;
 }
 
@@ -699,7 +707,7 @@ function renderWardrobe(child) {
       label: active && equipped.id === item.id ? '착용 중' : '',
       disabled: saving
     }));
-  return `<div class="game-workbench avatar-items-workbench wardrobe-workbench">
+  return `<div class="game-workbench item-list-workbench wardrobe-workbench">
     <section class="game-stage wardrobe-stage" aria-label="아바타 미리보기">
       <div class="game-stage-caption"><h2>미리보기</h2></div>
       ${profileImage(preview, 'wardrobe-figure', active ? type : 'girl')}
@@ -707,7 +715,7 @@ function renderWardrobe(child) {
     <section class="game-panel">
       <h2>내 옷장</h2>
       ${gameCategories(avatarParts, category, 'avatar-part')}
-      ${avatarItemList(category, '옷장 목록', listing)}
+      ${gameItemList(category, '옷장 목록', listing)}
       <div class="game-footer">
         ${active ? '' : '<p class="game-hint">착용하기를 누르면 미리보기의 아바타가 공부방에 표시돼요.</p>'}
         <button type="button" class="btn primary" data-action="apply-game"
@@ -728,7 +736,13 @@ function renderRoomEditor(child) {
   const furnishing = !background && roomItem(child, 'furniture', itemId);
   const placedSlot = roomSlots.find(({ id }) => layout.roomFurniture[id] === itemId);
   if (background) items.unshift(defaultBackground);
-  return `<div class="game-workbench">
+  const listing = items.length ? `<div class="game-items">${items.map(item => itemTile(child, category, item, {
+    selected: item.id === (background ? layout.roomBackground : itemId),
+    label: background && item.id === applied.roomBackground ? '사용 중' :
+      !background && Object.values(layout.roomFurniture).includes(item.id) ? '배치됨' : '',
+    disabled: saving
+  })).join('')}</div>` : '<p class="game-empty">보유한 가구가 없어요.</p>';
+  return `<div class="game-workbench item-list-workbench room-editor-workbench">
     <section class="game-stage room-stage" aria-label="미니룸 미리보기">
       <div class="game-stage-caption"><h2>미리보기</h2></div>
       <div class="room-stage-preview">
@@ -742,12 +756,7 @@ function renderRoomEditor(child) {
     <section class="game-panel">
       <h2>미니룸 보유함</h2>
       ${gameCategories(roomCategories, category)}
-      ${items.length ? `<div class="game-items">${items.map(item => itemTile(child, category, item, {
-        selected: item.id === (background ? layout.roomBackground : itemId),
-        label: background && item.id === applied.roomBackground ? '사용 중' :
-          !background && Object.values(layout.roomFurniture).includes(item.id) ? '배치됨' : '',
-        disabled: saving
-      })).join('')}</div>` : '<p class="game-empty">보유한 가구가 없어요.</p>'}
+      ${gameItemList(category, '미니룸 보유 목록', listing)}
       <div class="game-footer">
         ${furnishing ? '<p class="game-hint">방에서 놓을 자리를 눌러 주세요.</p>' : ''}
         ${placedSlot && furnishing ? `<button type="button" class="btn" data-action="remove-furniture"
@@ -786,12 +795,12 @@ function renderShop(child) {
       avatarItems: { ...child.avatarItems, [selected.id]: true }
     } : child;
     figure = profileImage(preview, 'wardrobe-figure', previewType);
-  } else if (selected && category === 'background') {
-    const preview = {
+  } else if (category === 'background') {
+    const preview = selected ? {
       ...child,
       roomBackground: selected.id,
       roomItems: { ...child.roomItems, [inventoryKey(category, selected.id)]: true }
-    };
+    } : child;
     figure = `<div class="room-stage-preview">${roomScene(preview)}</div>`;
   } else if (selected) {
     figure = itemArt(category, selected, child);
@@ -800,13 +809,13 @@ function renderShop(child) {
     selected: item.id === itemId,
     label: `★ ${item.price}`
   })) : `<p class="game-empty">구매할 수 있는 ${label} 아이템이 없어요.</p>`;
-  return `<div class="game-workbench shop-workbench${avatar ? ' avatar-items-workbench avatar-shop-workbench' : ''}">
+  return `<div class="game-workbench shop-workbench item-list-workbench ${avatar ? 'avatar-shop-workbench' : 'room-shop-workbench'}">
     <section class="game-panel">
       <h2>판매 아이템</h2>
       ${gameCategories(categories, category, avatar ? 'avatar-part' : undefined)}
-      ${avatar ? avatarItemList(category, '판매 목록', listing) : listing}
+      ${gameItemList(category, '판매 목록', listing)}
     </section>
-    ${avatar || items.length ? `<section class="game-stage shop-stage" aria-label="상품 미리보기">
+    ${figure || items.length ? `<section class="game-stage shop-stage" aria-label="상품 미리보기">
       ${figure}
       ${selected ? `<div class="shop-detail">
         <h2>${e(selected.label)}</h2>
@@ -851,8 +860,6 @@ function chooseGameItem(id) {
     game.itemId = id;
   }
   renderGameView();
-  if (view === 'room-shop' && matchMedia('(max-width: 650px)').matches)
-    miniroomContent.querySelector('.shop-detail')?.scrollIntoView({ block: 'nearest' });
 }
 
 function arrangeFurniture(slot) {
