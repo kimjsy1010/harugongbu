@@ -9,6 +9,7 @@ const KEY='harugongbu-demo-v1';
 const DAYS=['월','화','수','목','금','토','일'];
 const PHOTO_MAX=200000;
 const STARS_PER_TASK=1;
+const WEEKLY_BONUS_STARS=10;
 const pendingChecks=new Set();
 const pendingPurchases=new Set();
 const state={mode:null,view:'login',children:[],tasks:[],checks:{},childId:null,date:dateKey(new Date()),month:dateKey(new Date()).slice(0,7),game:null};
@@ -78,6 +79,13 @@ async function put(collection, item) {
       else data[collection][index] = item;
     });
   }
+  if (collection === 'tasks') {
+    const batch = fb.writeBatch(fb.db);
+    batch.set(cloudPath('tasks', item.id), item);
+    // Changes to the plan must invalidate concurrent reward transactions for this child.
+    batch.update(cloudPath('children', item.childId), { planVersion: fb.increment(1) });
+    return batch.commit();
+  }
   await fb.setDoc(cloudPath(collection, item.id), item);
 }
 async function updateChild(id, fields) {
@@ -96,13 +104,32 @@ function wasStarAwarded(check) {
   return check?.starAwarded ?? (typeof check?.completed === 'boolean');
 }
 
-function checkChange(child, task, date, previous, completed) {
+function otherWeeklyCheckKeys(tasks, task, date) {
+  const dates = week(date);
+  const currentKey = keyFor(task.id, date);
+  return tasks.filter(item => item.childId === task.childId)
+    .flatMap(item => dates.filter(day => applies(item, day)).map(day => keyFor(item.id, day)))
+    .filter(key => key !== currentKey);
+}
+
+function checkChange(child, task, date, previous, completed, earnsWeeklyBonus) {
   if (isComplete(previous) === completed) return null;
-  const delta = (Number(completed) - Number(wasStarAwarded(previous))) * STARS_PER_TASK;
+  const weekStart = monday(date);
+  const hadWeeklyBonus = child.weeklyBonuses?.[weekStart] === true;
+  const hasWeeklyBonus = completed && (hadWeeklyBonus || earnsWeeklyBonus);
+  const bonusDelta = (Number(hasWeeklyBonus) - Number(hadWeeklyBonus)) * WEEKLY_BONUS_STARS;
+  const taskDelta = (Number(completed) - Number(wasStarAwarded(previous))) * STARS_PER_TASK;
+  const delta = taskDelta + bonusDelta;
+  const stars = starTotal(child) + delta;
+  const fields = delta ? { stars } : {};
+  if (bonusDelta) {
+    fields.weeklyBonuses = { ...child.weeklyBonuses };
+    if (hasWeeklyBonus) fields.weeklyBonuses[weekStart] = true;
+    else delete fields.weeklyBonuses[weekStart];
+  }
   return {
     record: { taskId: task.id, childId: task.childId, date, completed, starAwarded: completed },
-    delta,
-    stars: starTotal(child) + delta
+    fields, delta, taskDelta, bonusDelta, stars
   };
 }
 
@@ -114,14 +141,18 @@ async function saveTaskCheck(task, date, completed) {
       const currentTask = data.tasks.find(item => item.id === task.id);
       if (!child || currentTask?.childId !== child.id || !applies(currentTask, date))
         throw new Error('학습 과제를 찾을 수 없습니다.');
-      const change = checkChange(child, task, date, data.checks[key], completed);
+      const earnsWeeklyBonus = completed && !child.weeklyBonuses?.[monday(date)] &&
+        otherWeeklyCheckKeys(data.tasks, task, date).every(otherKey => isComplete(data.checks[otherKey]));
+      const change = checkChange(child, task, date, data.checks[key], completed, earnsWeeklyBonus);
       if (!change) return null;
       data.checks[key] = change.record;
-      if (change.delta) child.stars = change.stars;
+      Object.assign(child, change.fields);
       return change;
     });
   }
-  const checkRef = cloudPath('checks', key);
+  const checksRef = fb.collection(fb.db, 'users', user.uid, 'checks');
+  const tasksRef = fb.collection(fb.db, 'users', user.uid, 'tasks');
+  const checkRef = fb.doc(checksRef, key);
   const childRef = cloudPath('children', task.childId);
   const taskRef = cloudPath('tasks', task.id);
   return fb.runTransaction(fb.db, async transaction => {
@@ -131,10 +162,20 @@ async function saveTaskCheck(task, date, completed) {
     const currentTask = taskDoc.data();
     if (!childDoc.exists() || currentTask?.childId !== task.childId || !applies(currentTask, date))
       throw new Error('학습 과제를 찾을 수 없습니다.');
-    const change = checkChange(childDoc.data(), task, date, checkDoc.data(), completed);
-    if (!change) return null;
+    const child = childDoc.data();
+    const previous = checkDoc.data();
+    if (isComplete(previous) === completed) return null;
+    let earnsWeeklyBonus = false;
+    if (completed && !child.weeklyBonuses?.[monday(date)]) {
+      const plans = await fb.getDocsFromServer(fb.query(tasksRef, fb.where('childId', '==', task.childId)));
+      const tasks = plans.docs.map(doc => ({ ...doc.data(), id: doc.id }));
+      const otherKeys = otherWeeklyCheckKeys(tasks, task, date);
+      const otherChecks = await Promise.all(otherKeys.map(otherKey => transaction.get(fb.doc(checksRef, otherKey))));
+      earnsWeeklyBonus = otherChecks.every(doc => isComplete(doc.data()));
+    }
+    const change = checkChange(child, task, date, previous, completed, earnsWeeklyBonus);
     transaction.set(checkRef, change.record);
-    if (change.delta) transaction.update(childRef, { stars: change.stars });
+    if (change.delta) transaction.update(childRef, change.fields);
     return change;
   });
 }
@@ -169,17 +210,25 @@ function taskStarBadge(delta) {
   return `<span class="task-star${delta < 0 ? ' task-star-deduction' : ''}" aria-hidden="true">${delta > 0 ? '+' : '−'}${Math.abs(delta)} ★</span>`;
 }
 
-function showStarChange(taskId, date, { delta, stars }) {
+function showStarChange(taskId, date, { delta, taskDelta, bonusDelta, stars }) {
   const row = Array.from(app.querySelectorAll('.daily-task[data-action="toggle"]'))
     .find(button => button.dataset.id === taskId && button.dataset.date === date);
-  if (row) {
-    if (delta < 0) row.querySelector('.task-star')?.remove();
-    if (!row.querySelector('.task-star')) row.insertAdjacentHTML('beforeend', taskStarBadge(delta));
+  if (row && taskDelta) {
+    if (taskDelta < 0) row.querySelector('.task-star')?.remove();
+    if (!row.querySelector('.task-star')) row.insertAdjacentHTML('beforeend', taskStarBadge(taskDelta));
     const badge = row.querySelector('.task-star');
     badge.classList.add('star-change-pop');
-    if (delta < 0) setTimeout(() => badge.remove(), 2200);
+    if (taskDelta < 0) setTimeout(() => badge.remove(), 2200);
   }
   app.querySelector('.room-actions .star-balance')?.classList.add('star-change-pop');
+  if (bonusDelta > 0) {
+    notify(`주간 계획 달성! 보너스 별 ${WEEKLY_BONUS_STARS}개를 받았어요. ★`);
+    return;
+  }
+  if (bonusDelta < 0) {
+    notify(`완료를 취소해 주간 보너스 별 ${WEEKLY_BONUS_STARS}개가 줄었어요.`);
+    return;
+  }
   if (delta > 0) notify(stars <= 0 ? '받은 별로 먼저 사용한 별을 채웠어요.' : `별 ${delta}개를 받았어요! ★`);
   else notify(stars < 0 ? '사용한 별은 다음에 모을 때 차감돼요.' : `완료를 취소해 별 ${Math.abs(delta)}개가 줄었어요.`);
 }
@@ -250,7 +299,10 @@ function weekStatus(t,d){
 }
 function renderChild(){
  const c=selectedChild(),dates=week(state.date),n=count(c.id,dates),rows=state.tasks.filter(t=>t.childId===c.id&&dates.some(d=>applies(t,d))).sort(sortTasks);
- app.innerHTML=`<div class="wrap"><button class="back" data-action="home">← 홈으로</button><div class="child-heading room-heading">${profileImage(c, 'avatar')}<div class="room-title"><h1 tabindex="-1">${e(c.name)}의 공부방</h1><p>${e(c.grade||'나의 학습 계획')} · 오늘 할 공부를 하나씩 체크해요.</p></div><div class="room-actions">${starBadge(c)}</div></div><div class="study-room-top">${renderDaily(c)}${renderRoomPanel(c)}</div><div class="top-grid">${renderCalendar(c)}<section class="panel week-metrics"><div><div class="panel-head"><h2>주간 학습 현황</h2></div><small>${shortDate(dates[0])} ~ ${shortDate(dates[6])} · 월~일</small><div class="big-stat">${n.total?n.pct+'%':'–'}</div><strong>주간 계획 달성률</strong>${bar(n.pct)}<p class="summary-note">${n.total?(n.complete===n.total?'모든 공부를 완료했어요!':`선택한 주의 전체 계획 ${n.total}개 중 ${n.complete}개 완료했어요.`):'선택한 주에는 등록된 공부가 없어요.'}</p></div><div class="stats"><div class="stat"><strong>${n.complete}</strong><small>완료</small></div><div class="stat"><strong>${n.total}</strong><small>전체 계획</small></div><div class="stat"><strong>${n.total-n.complete}</strong><small>남은 계획</small></div></div></section></div><section class="panel week-panel"><div class="panel-head"><div><h2>주간 학습 대시보드</h2><p>한 주의 공부 기록을 확인해요. 완료 체크는 오늘의 공부에서만 할 수 있어요.</p></div><div class="week-nav"><button class="arrow" data-action="week" data-n="-7" aria-label="이전 주">‹</button><strong>${shortDate(dates[0])} ~ ${shortDate(dates[6])}</strong><button class="arrow" data-action="week" data-n="7" aria-label="다음 주">›</button></div></div>${rows.length?`<div class="table-scroll"><table class="week-table"><thead><tr><th>학습 과제</th>${dates.map((d,i)=>`<th class="${d===state.date?'selected-col':''}"><button class="day-header" data-action="date" data-date="${d}">${DAYS[i]}<small>${shortDate(d)}</small></button></th>`).join('')}</tr></thead><tbody>${rows.map(t=>`<tr><td><span class="subject">${e(t.subject)}</span><span class="task-name">${e(t.title)}</span></td>${dates.map(d=>`<td class="${d===state.date?'selected-col':''}">${weekStatus(t,d)}</td>`).join('')}</tr>`).join('')}<tr class="foot-row"><td>일일 달성 현황</td>${dates.map(d=>{let x=count(c.id,[d]);return `<td class="${d===state.date?'selected-col':''}">${x.total?`${x.complete}/${x.total}`:'–'}</td>`;}).join('')}</tr></tbody></table></div><div class="legend"><span>✓ 완료</span><span>미완료: 공부하지 않은 계획</span><span>예정: 미래 계획</span><span>– 계획 없음</span></div>`:'<div class="empty">이 주의 학습 계획이 없어요.</div>'}</section></div>`;
+ const weeklyBonusNote = c.weeklyBonuses?.[dates[0]]
+   ? `이번 주 보너스 별 <strong>${WEEKLY_BONUS_STARS}개</strong>를 받았어요! ★`
+   : `주간 계획을 모두 달성하면 <strong>보너스 별 ${WEEKLY_BONUS_STARS}개</strong>를 더 받을 수 있어요.`;
+ app.innerHTML=`<div class="wrap"><button class="back" data-action="home">← 홈으로</button><div class="child-heading room-heading">${profileImage(c, 'avatar')}<div class="room-title"><h1 tabindex="-1">${e(c.name)}의 공부방</h1><p>${e(c.grade||'나의 학습 계획')} · 오늘 할 공부를 하나씩 체크해요.</p></div><div class="room-actions">${starBadge(c)}</div></div><div class="study-room-top">${renderDaily(c)}${renderRoomPanel(c)}</div><div class="top-grid">${renderCalendar(c)}<section class="panel week-metrics"><div><div class="panel-head"><h2>주간 학습 현황</h2></div><small>${shortDate(dates[0])} ~ ${shortDate(dates[6])} · 월~일</small><div class="big-stat">${n.total?n.pct+'%':'–'}</div><strong>주간 계획 달성률</strong>${bar(n.pct)}<p class="summary-note">${n.total?(n.complete===n.total?'모든 공부를 완료했어요!':`선택한 주의 전체 계획 ${n.total}개 중 ${n.complete}개 완료했어요.`):'선택한 주에는 등록된 공부가 없어요.'}</p><p class="summary-note">${weeklyBonusNote}</p></div><div class="stats"><div class="stat"><strong>${n.complete}</strong><small>완료</small></div><div class="stat"><strong>${n.total}</strong><small>전체 계획</small></div><div class="stat"><strong>${n.total-n.complete}</strong><small>남은 계획</small></div></div></section></div><section class="panel week-panel"><div class="panel-head"><div><h2>주간 학습 대시보드</h2><p>한 주의 공부 기록을 확인해요. 완료 체크는 오늘의 공부에서만 할 수 있어요.</p></div><div class="week-nav"><button class="arrow" data-action="week" data-n="-7" aria-label="이전 주">‹</button><strong>${shortDate(dates[0])} ~ ${shortDate(dates[6])}</strong><button class="arrow" data-action="week" data-n="7" aria-label="다음 주">›</button></div></div>${rows.length?`<div class="table-scroll"><table class="week-table"><thead><tr><th>학습 과제</th>${dates.map((d,i)=>`<th class="${d===state.date?'selected-col':''}"><button class="day-header" data-action="date" data-date="${d}">${DAYS[i]}<small>${shortDate(d)}</small></button></th>`).join('')}</tr></thead><tbody>${rows.map(t=>`<tr><td><span class="subject">${e(t.subject)}</span><span class="task-name">${e(t.title)}</span></td>${dates.map(d=>`<td class="${d===state.date?'selected-col':''}">${weekStatus(t,d)}</td>`).join('')}</tr>`).join('')}<tr class="foot-row"><td>일일 달성 현황</td>${dates.map(d=>{let x=count(c.id,[d]);return `<td class="${d===state.date?'selected-col':''}">${x.total?`${x.complete}/${x.total}`:'–'}</td>`;}).join('')}</tr></tbody></table></div><div class="legend"><span>✓ 완료</span><span>미완료: 공부하지 않은 계획</span><span>예정: 미래 계획</span><span>– 계획 없음</span></div>`:'<div class="empty">이 주의 학습 계획이 없어요.</div>'}</section></div>`;
 }
 function renderAdmin(){app.innerHTML=`<div class="wrap"><button class="back" data-action="home">← 홈으로</button><div class="intro"><h1>부모 관리자</h1><p>아이를 등록하고, 반복하거나 특정 날짜에 할 공부를 설정해요.</p></div><section class="panel"><div class="panel-head"><h2>등록된 아동</h2><button class="btn primary" data-action="add-child">+ 아동 추가</button></div>${state.children.map(c=>`<div class="admin-card"><div class="admin-child">${profileImage(c, 'avatar')}<div><h3>${e(c.name)}</h3><small>${e(c.grade||'학년 미설정')}</small></div></div><div class="actions"><button class="btn tiny ghost" data-action="plans" data-id="${e(c.id)}">학습 계획 관리</button><button class="btn tiny" data-action="edit-child" data-id="${e(c.id)}">정보 수정</button><button class="btn tiny danger" data-action="delete-child" data-id="${e(c.id)}">삭제</button></div></div>`).join('')||'<div class="empty">등록된 아동이 없습니다.</div>'}</section></div>`;}
 function renderPlans(){let c=selectedChild(),repeat=state.tasks.filter(t=>t.childId===c.id&&t.type==='repeat').sort(sortTasks),once=state.tasks.filter(t=>t.childId===c.id&&t.type==='once').sort((a,b)=>a.date.localeCompare(b.date));app.innerHTML=`<div class="wrap"><button class="back" data-action="admin">← 부모 관리자</button><div class="child-heading">${profileImage(c, 'avatar')}<div><h1>${e(c.name)}의 학습 계획</h1><p>반복 과제와 일회성 과제를 관리해요.</p></div></div><div class="notice">과제를 수정하면 과거 달력에도 변경된 계획이 반영될 수 있습니다. 완료 기록은 과제 ID에 연결되어 저장됩니다.</div><section class="panel"><div class="panel-head"><h2>요일별 반복 과제</h2><button class="btn primary" data-action="add-task" data-type="repeat">+ 과제 추가</button></div>${repeat.length?`<div class="table-scroll"><table class="plan-table"><thead><tr><th>학습 과제</th>${DAYS.map(d=>`<th>${d}</th>`).join('')}<th>관리</th></tr></thead><tbody>${repeat.map(t=>`<tr><td><span class="subject">${e(t.subject)}</span><strong>${e(t.title)}</strong><div><small>${e(t.start)} ~ ${e(t.end||'계속')}</small></div></td>${DAYS.map((_,i)=>`<td>${t.days.includes(i)?'<span class="plan-mark">●</span>':'–'}</td>`).join('')}<td><div class="actions"><button class="btn tiny" data-action="edit-task" data-id="${e(t.id)}">수정</button><button class="btn tiny danger" data-action="delete-task" data-id="${e(t.id)}">삭제</button></div></td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">반복 과제가 없습니다.</div>'}</section><section class="panel"><div class="panel-head"><h2>특정 날짜 과제</h2><button class="btn primary" data-action="add-task" data-type="once">+ 과제 추가</button></div>${once.map(t=>`<div class="one-time"><div><small>${e(t.date)} · ${e(t.subject)}</small><h3>${e(t.title)}</h3></div><div class="actions"><button class="btn tiny" data-action="edit-task" data-id="${e(t.id)}">수정</button><button class="btn tiny danger" data-action="delete-task" data-id="${e(t.id)}">삭제</button></div></div>`).join('')||'<div class="empty">특정 날짜에 등록한 과제가 없습니다.</div>'}</section></div>`;}
@@ -944,6 +996,8 @@ function childDialog(id) {
 }
 function taskDialog(id,type='repeat'){const t=state.tasks.find(x=>x.id===id),kind=t?.type||type;dialog.innerHTML=`<form id="task-form"><h2>${t?'학습 과제 수정':'학습 과제 추가'}</h2><label class="field"><span>과목 / 영역</span><input name="subject" maxlength="25" required value="${e(t?.subject||'')}" placeholder="예: 수학, 영어, 독서"></label><label class="field"><span>학습 내용</span><input name="title" maxlength="100" required value="${e(t?.title||'')}" placeholder="예: 연산 문제집 2쪽"></label><label class="field"><span>반복 유형</span><select name="type"><option value="repeat" ${kind==='repeat'?'selected':''}>요일별 반복</option><option value="once" ${kind==='once'?'selected':''}>특정 날짜</option></select></label><div id="repeat-fields" class="${kind==='repeat'?'':'hidden'}"><div class="field"><span>반복 요일</span><div class="choices">${DAYS.map((d,i)=>`<label class="choice"><input type="checkbox" name="days" value="${i}" ${(t?.days||[0,1,2,3,4]).includes(i)?'checked':''}><span>${d}</span></label>`).join('')}</div></div><div class="form-row"><label class="field"><span>시작일</span><input type="date" name="start" value="${e(t?.start||today())}"></label><label class="field"><span>종료일 (선택)</span><input type="date" name="end" value="${e(t?.end||'')}"></label></div></div><div id="once-fields" class="${kind==='once'?'':'hidden'}"><label class="field"><span>학습 날짜</span><input type="date" name="date" value="${e(t?.date||today())}"></label></div><div class="form-actions"><button type="button" class="btn" data-action="close">취소</button><button class="btn primary" type="submit">저장</button></div></form>`;dialog.showModal();const form=dialog.querySelector('form');form.elements.type.addEventListener('change',()=>{const r=form.elements.type.value==='repeat';dialog.querySelector('#repeat-fields').classList.toggle('hidden',!r);dialog.querySelector('#once-fields').classList.toggle('hidden',r);});form.addEventListener('submit',async ev=>{ev.preventDefault();const f=new FormData(form),type=f.get('type'),subject=String(f.get('subject')).trim(),title=String(f.get('title')).trim();if(!subject||!title){notify('과목과 학습 내용을 입력하세요.');return;}let item={id:t?.id||uid(),childId:state.childId,subject,title,type,order:t?.order||Date.now()};if(type==='repeat'){item.days=f.getAll('days').map(Number);item.start=f.get('start');item.end=f.get('end')||'';if(!item.days.length||!item.start){notify('반복 요일과 시작일을 지정하세요.');return;}if(item.end&&item.end<item.start){notify('종료일은 시작일 이후여야 합니다.');return;}}else{item.date=f.get('date');if(!item.date){notify('날짜를 지정하세요.');return;}}const b=form.querySelector('[type=submit]');b.disabled=true;try{await put('tasks',item);dialog.close();notify('학습 계획을 저장했어요.');}catch(err){console.error(err);notify('저장하지 못했어요.');}finally{b.disabled=false;}});}
 async function deleteTask(id) {
+  const task = state.tasks.find(item => item.id === id);
+  if (!task) return;
   if (!confirm('이 과제를 삭제할까요? 연결된 완료 기록도 함께 삭제됩니다.')) return;
   try {
     if (state.mode === 'demo') {
@@ -954,7 +1008,10 @@ async function deleteTask(id) {
       });
     } else {
       const records = Object.entries(state.checks).filter(([, check]) => check.taskId === id).map(([key]) => key);
-      await fb.deleteDoc(cloudPath('tasks', id));
+      const planBatch = fb.writeBatch(fb.db);
+      planBatch.delete(cloudPath('tasks', id));
+      planBatch.update(cloudPath('children', task.childId), { planVersion: fb.increment(1) });
+      await planBatch.commit();
       for (let i = 0; i < records.length; i += 450) {
         const batch = fb.writeBatch(fb.db);
         records.slice(i, i + 450).forEach(key => batch.delete(cloudPath('checks', key)));
