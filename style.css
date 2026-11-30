@@ -99,15 +99,11 @@
   position: absolute;
   z-index: 2;
   bottom: 8.5%;
-  left: min(80%, calc(50% + clamp(60px, 23%, 136px)));
+  left: min(79%, calc(50% + clamp(59px, var(--room-pet-offset, 22.5%), 120px)));
   width: min(25%, 138px);
   height: 26%;
   transform: translateX(-50%);
   pointer-events: none;
-}
-.room-pet[data-room-pet="silver-tabby-kitten"] {
-  width: min(20%, 110px);
-  height: 21%;
 }
 .room-pet::before {
   content: "";
@@ -487,7 +483,6 @@ body:has(.miniroom-window[open]) { overflow: hidden; }
 ) { width: 200%; transform: translate(-50%, -75.6%); }
 .game-item-art.sprite-shoes > img { width: 230%; transform: translate(-50%, -90.65%); }
 .room-item-art > .miniroom { height: 100%; margin: 0; border: 0; border-radius: 0; }
-.game-item[data-id="silver-tabby-kitten"] .room-item-art > img { transform: scale(.72); }
 .game-item-label {
   display: flex;
   flex-direction: column;
@@ -527,10 +522,6 @@ body:has(.miniroom-window[open]) { overflow: hidden; }
 .shop-workbench { grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr); }
 .shop-stage > .room-item-art { max-width: 260px; margin-inline: auto; }
 .shop-stage .room-stage-preview > .miniroom { border-radius: 12px; }
-.room-shop-workbench .room-pet[data-room-pet="silver-tabby-kitten"] {
-  width: min(15%, 82px);
-  height: 16%;
-}
 .shop-detail {
   display: grid;
   justify-items: start;
@@ -615,8 +606,8 @@ body:has(.miniroom-window[open]) { overflow: hidden; }
   .miniroom-window-actions .star-balance strong { font-size: 21px; }
   .miniroom-window-actions .star-balance-icon { font-size: 18px; }
   .miniroom-scene > .portrait { height: clamp(290px, 53dvh, 450px); }
-  .miniroom-scene .room-pet:not([data-room-pet="silver-tabby-kitten"]) {
-    left: min(80%, calc(50% + clamp(60px, 26%, 136px)));
+  .miniroom-scene .room-pet {
+    --room-pet-offset: 25%;
   }
   .miniroom-menu-row { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px; }
   .miniroom-menu-row h2 { grid-column: 1 / -1; padding: 2px 0; font-size: 13px; }

@@ -429,7 +429,6 @@ const shopCatalog = {
     label: '펫', field: 'roomPet', items: [
       { id: 'ginger-kitten', label: '치즈 고양이', image: '펫_치즈고양이.png', price: MINIROOM_ITEM_PRICE },
       { id: 'calico-kitten', label: '삼색 고양이', image: '펫_삼색고양이.png', price: MINIROOM_ITEM_PRICE },
-      { id: 'silver-tabby-kitten', label: '회색 줄무늬 고양이', image: '펫_회색줄무늬고양이.png', price: MINIROOM_ITEM_PRICE },
       { id: 'tuxedo-kitten', label: '턱시도 고양이', image: '펫_턱시도고양이.png', price: MINIROOM_ITEM_PRICE }
     ]
   }
