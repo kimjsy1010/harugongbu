@@ -411,7 +411,11 @@ const roomRoot = 'assets/miniroom/';
 const shopCatalog = {
   avatar: { label: '아바타', items: shopItems },
   // Room items use { id, label, image, price }, with image relative to its category folder.
-  background: { label: '배경', items: [] },
+  background: {
+    label: '배경', items: [
+      { id: 'sunny-mint-room', label: '햇살 드는 민트방', image: '배경_햇살드는민트방.webp', price: 40 }
+    ]
+  },
   furniture: { label: '가구', items: [] }
 };
 const roomCategories = { background: shopCatalog.background, furniture: shopCatalog.furniture };
@@ -642,7 +646,7 @@ function itemArt(category, item, child) {
     </span>`;
   }
   return `<span class="game-item-art room-item-art" aria-hidden="true">
-    ${item === defaultBackground ? roomScene(child, 'none') :
+    ${item === defaultBackground ? roomScene(child, 'none', { roomBackground: item.id }) :
       `<img src="${e(`${roomRoot}${category}/${item.image}`)}" alt="" draggable="false">`}
   </span>`;
 }
@@ -774,11 +778,24 @@ function renderShop(child) {
   const selected = items.find(item => item.id === itemId);
   const missing = selected ? Math.max(0, selected.price - starBalance(child)) : 0;
   const busy = pendingPurchases.has(child.id);
-  const figure = avatar ? profileImage(selected ? {
-    ...child,
-    [avatarParts[selected.part].field]: selected.id,
-    avatarItems: { ...child.avatarItems, [selected.id]: true }
-  } : child, 'wardrobe-figure', previewType) : selected ? itemArt(category, selected, child) : '';
+  let figure = '';
+  if (avatar) {
+    const preview = selected ? {
+      ...child,
+      [avatarParts[selected.part].field]: selected.id,
+      avatarItems: { ...child.avatarItems, [selected.id]: true }
+    } : child;
+    figure = profileImage(preview, 'wardrobe-figure', previewType);
+  } else if (selected && category === 'background') {
+    const preview = {
+      ...child,
+      roomBackground: selected.id,
+      roomItems: { ...child.roomItems, [inventoryKey(category, selected.id)]: true }
+    };
+    figure = `<div class="room-stage-preview">${roomScene(preview)}</div>`;
+  } else if (selected) {
+    figure = itemArt(category, selected, child);
+  }
   const listing = items.length ? gameItemGrid(category, items, item => itemTile(child, catalogCategory, item, {
     selected: item.id === itemId,
     label: `★ ${item.price}`

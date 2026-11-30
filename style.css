@@ -84,6 +84,16 @@
   position: absolute;
   inset: 0;
   object-fit: cover;
+  object-position: center 74%;
+}
+.miniroom:not([data-room-background="default"]):has(.avatar-layers)::before {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  bottom: 8%;
+  width: min(25%, 132px);
+  height: 5%;
+  background: radial-gradient(ellipse, #5c402e5c, transparent 72%);
 }
 .portrait.miniroom .room-furniture {
   position: absolute;
@@ -510,6 +520,7 @@ body:has(.miniroom-window[open]) { overflow: hidden; }
 }
 .shop-workbench { grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr); }
 .shop-stage > .room-item-art { max-width: 260px; margin-inline: auto; }
+.shop-stage .room-stage-preview > .miniroom { border-radius: 12px; }
 .shop-detail {
   display: grid;
   justify-items: start;
