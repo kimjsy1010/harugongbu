@@ -410,9 +410,8 @@ const shopItems = Object.entries(avatarParts).flatMap(([part, { items }]) =>
 const roomRoot = 'assets/miniroom/';
 const shopCatalog = {
   avatar: { label: '아바타', items: shopItems },
-  // Room items use { id, label, image, price }, with image relative to its category folder.
   background: {
-    label: '배경', items: [
+    label: '배경', field: 'roomBackground', items: [
       { id: 'sunny-mint-room', label: '햇살 드는 민트방', image: '배경_햇살드는민트방.webp', price: 40 },
       { id: 'peach-morning-room', label: '복숭아빛 아침방', image: '배경_복숭아빛아침방.webp', price: 40 },
       { id: 'starlit-attic', label: '별밤 다락방', image: '배경_별밤다락방.webp', price: 40 },
@@ -425,13 +424,13 @@ const shopCatalog = {
       { id: 'greenhouse-room', label: '초록 온실방', image: '배경_초록온실방.webp', price: 40 }
     ]
   },
-  furniture: { label: '가구', items: [] }
+  pet: {
+    label: '펫', field: 'roomPet', items: [
+      { id: 'ginger-kitten', label: '치즈 고양이', image: '펫_치즈고양이.png', price: 40 }
+    ]
+  }
 };
-const roomCategories = { background: shopCatalog.background, furniture: shopCatalog.furniture };
-const roomSlots = [
-  { id: 'left', label: '왼쪽 자리' },
-  { id: 'right', label: '오른쪽 자리' }
-];
+const roomCategories = { background: shopCatalog.background, pet: shopCatalog.pet };
 
 function inventoryField(category) {
   return category === 'avatar' ? 'avatarItems' : 'roomItems';
@@ -496,29 +495,25 @@ function roomItem(child, category, id) {
 
 function roomLayout(child, draft = child) {
   const background = roomItem(child, 'background', draft?.roomBackground);
-  const furniture = {};
-  const placed = new Set();
-  for (const { id } of roomSlots) {
-    const item = roomItem(child, 'furniture', draft?.roomFurniture?.[id]);
-    if (item && !placed.has(item.id)) {
-      furniture[id] = item.id;
-      placed.add(item.id);
-    }
-  }
-  return { roomBackground: background?.id || 'default', roomFurniture: furniture };
+  const pet = roomItem(child, 'pet', draft?.roomPet);
+  return { roomBackground: background?.id ?? 'default', roomPet: pet?.id ?? null };
+}
+
+function roomLayoutChanges(child, draft) {
+  const current = roomLayout(child);
+  const next = roomLayout(child, { ...current, ...draft });
+  return Object.fromEntries(Object.entries(next).filter(([field, id]) => id !== current[field]));
 }
 
 function roomScene(child, type = profileType(child), draft = child) {
   const layout = roomLayout(child, draft);
   const background = roomItem(child, 'background', layout.roomBackground);
-  const furniture = roomSlots.map(({ id }) => {
-    const item = roomItem(child, 'furniture', layout.roomFurniture[id]);
-    return item ? `<img class="room-furniture" data-room-slot="${id}" data-room-item="${e(item.id)}"
-      src="${e(roomRoot + 'furniture/' + item.image)}" alt="" draggable="false">` : '';
-  }).join('');
+  const pet = roomItem(child, 'pet', layout.roomPet);
   return `<span class="portrait miniroom" data-room-background="${e(layout.roomBackground)}" aria-hidden="true">
     ${background ? `<img class="room-backdrop" src="${e(roomRoot + 'background/' + background.image)}" alt="" draggable="false">` : ''}
-    ${furniture}
+    ${pet ? `<span class="room-pet" data-room-pet="${e(pet.id)}">
+      <img src="${e(roomRoot + 'pet/' + pet.image)}" alt="" draggable="false">
+    </span>` : ''}
     <span class="room-character${type === 'photo' ? ' room-photo' : ''}">${profileContent(child, type)}</span>
   </span>`;
 }
@@ -726,31 +721,24 @@ function renderWardrobe(child) {
 }
 
 function renderRoomEditor(child) {
-  const { category, itemId, saving } = state.game;
-  const layout = roomLayout(child, state.game.layout || child);
+  const { category, saving } = state.game;
   const applied = roomLayout(child);
-  const changed = layout.roomBackground !== applied.roomBackground ||
-    roomSlots.some(({ id }) => layout.roomFurniture[id] !== applied.roomFurniture[id]);
-  const items = shopCatalog[category].items.filter(item => ownsItem(child, item, category));
+  const changes = roomLayoutChanges(child, state.game.layout);
+  const layout = { ...applied, ...changes };
+  const { field, items } = roomCategories[category];
+  const owned = items.filter(item => ownsItem(child, item, category));
   const background = category === 'background';
-  const furnishing = !background && roomItem(child, 'furniture', itemId);
-  const placedSlot = roomSlots.find(({ id }) => layout.roomFurniture[id] === itemId);
-  if (background) items.unshift(defaultBackground);
-  const listing = items.length ? `<div class="game-items">${items.map(item => itemTile(child, category, item, {
-    selected: item.id === (background ? layout.roomBackground : itemId),
-    label: background && item.id === applied.roomBackground ? '사용 중' :
-      !background && Object.values(layout.roomFurniture).includes(item.id) ? '배치됨' : '',
+  if (background) owned.unshift(defaultBackground);
+  const listing = owned.length ? gameItemGrid(category, owned, item => itemTile(child, category, item, {
+    selected: item.id === layout[field],
+    label: item.id === applied[field] ? (background ? '사용 중' : '함께 지내는 중') : '',
     disabled: saving
-  })).join('')}</div>` : '<p class="game-empty">보유한 가구가 없어요.</p>';
+  })) : '<p class="game-empty">별빛 미니룸 상점에서 펫을 데려올 수 있어요.</p>';
   return `<div class="game-workbench item-list-workbench room-editor-workbench">
     <section class="game-stage room-stage" aria-label="미니룸 미리보기">
       <div class="game-stage-caption"><h2>미리보기</h2></div>
       <div class="room-stage-preview">
         ${roomScene(child, profileType(child), layout)}
-        ${furnishing ? roomSlots.map(({ id, label }) => `
-          <button type="button" class="room-target" data-action="room-slot" data-id="${id}"
-            data-game-focus="slot/${id}" data-room-slot="${id}"
-            aria-pressed="${id === placedSlot?.id}" ${saving ? 'disabled' : ''}>${label}</button>`).join('') : ''}
       </div>
     </section>
     <section class="game-panel">
@@ -758,11 +746,10 @@ function renderRoomEditor(child) {
       ${gameCategories(roomCategories, category)}
       ${gameItemList(category, '미니룸 보유 목록', listing)}
       <div class="game-footer">
-        ${furnishing ? '<p class="game-hint">방에서 놓을 자리를 눌러 주세요.</p>' : ''}
-        ${placedSlot && furnishing ? `<button type="button" class="btn" data-action="remove-furniture"
-          ${saving ? 'disabled' : ''}>가구 빼기</button>` : ''}
+        ${!background && layout.roomPet ? `<button type="button" class="btn" data-action="game-item" data-id="no-pet"
+          ${saving ? 'disabled' : ''}>펫 쉬게 하기</button>` : ''}
         <button type="button" class="btn primary" data-action="apply-game"
-          ${saving || !changed ? 'disabled' : ''}>${saving ? '저장 중…' : '배치 저장'}</button>
+          ${saving || Object.keys(changes).length === 0 ? 'disabled' : ''}>${saving ? '저장 중…' : background ? '배치 저장' : '펫 선택 저장'}</button>
       </div>
     </section>
   </div>`;
@@ -784,6 +771,7 @@ function renderShop(child) {
   const items = currentShopItems(child);
   const categories = gamePages[view].categories;
   const label = categories[category].label;
+  const petShop = category === 'pet';
   const selected = items.find(item => item.id === itemId);
   const missing = selected ? Math.max(0, selected.price - starBalance(child)) : 0;
   const busy = pendingPurchases.has(child.id);
@@ -795,20 +783,18 @@ function renderShop(child) {
       avatarItems: { ...child.avatarItems, [selected.id]: true }
     } : child;
     figure = profileImage(preview, 'wardrobe-figure', previewType);
-  } else if (category === 'background') {
+  } else {
     const preview = selected ? {
       ...child,
-      roomBackground: selected.id,
+      [categories[category].field]: selected.id,
       roomItems: { ...child.roomItems, [inventoryKey(category, selected.id)]: true }
     } : child;
     figure = `<div class="room-stage-preview">${roomScene(preview)}</div>`;
-  } else if (selected) {
-    figure = itemArt(category, selected, child);
   }
   const listing = items.length ? gameItemGrid(category, items, item => itemTile(child, catalogCategory, item, {
     selected: item.id === itemId,
     label: `★ ${item.price}`
-  })) : `<p class="game-empty">구매할 수 있는 ${label} 아이템이 없어요.</p>`;
+  })) : `<p class="game-empty">${petShop ? '데려올 수 있는 펫이 없어요.' : `구매할 수 있는 ${label} 아이템이 없어요.`}</p>`;
   return `<div class="game-workbench shop-workbench item-list-workbench ${avatar ? 'avatar-shop-workbench' : 'room-shop-workbench'}">
     <section class="game-panel">
       <h2>판매 아이템</h2>
@@ -820,7 +806,8 @@ function renderShop(child) {
       ${selected ? `<div class="shop-detail">
         <h2>${e(selected.label)}</h2>
         <button type="button" class="btn primary" data-action="buy-item"
-          ${missing || busy ? 'disabled' : ''}>${busy ? '구매 중…' : `별 ${selected.price}개로 구매`}</button>
+          ${missing || busy ? 'disabled' : ''}>${busy ? (petShop ? '입양 중…' : '구매 중…') :
+            `별 ${selected.price}개로 ${petShop ? '입양' : '구매'}`}</button>
         ${missing ? `<p class="game-hint">별 ${missing}개가 더 필요해요.</p>` : ''}
       </div>` : items.length ? '<p class="game-empty">상품을 선택해 미리 보세요.</p>' : ''}
     </section>` : ''}
@@ -848,31 +835,13 @@ function chooseGameItem(id) {
     if (!item || !ownsItem(child, item)) return;
     game.outfit[field] = id;
   } else if (view === 'room-edit') {
-    if (category === 'background') {
-      if (id !== 'default' && !roomItem(child, category, id)) return;
-      game.layout = { ...roomLayout(child, game.layout || child), roomBackground: id };
-    } else {
-      if (!roomItem(child, category, id)) return;
-      game.itemId = id === game.itemId ? null : id;
-    }
+    const defaultId = category === 'background' ? defaultBackground.id : 'no-pet';
+    if (id !== defaultId && !roomItem(child, category, id)) return;
+    game.layout = { ...game.layout, [roomCategories[category].field]: id === 'no-pet' ? null : id };
   } else if (shop) {
     if (!currentShopItems(child).some(item => item.id === id)) return;
     game.itemId = id;
   }
-  renderGameView();
-}
-
-function arrangeFurniture(slot) {
-  const child = selectedChild();
-  const game = state.game;
-  if (game?.view !== 'room-edit' || !child || game.saving ||
-      !roomItem(child, 'furniture', game.itemId)) return;
-  const layout = roomLayout(child, game.layout || child);
-  for (const { id } of roomSlots) {
-    if (layout.roomFurniture[id] === game.itemId) delete layout.roomFurniture[id];
-  }
-  if (roomSlots.some(({ id }) => id === slot)) layout.roomFurniture[slot] = game.itemId;
-  game.layout = layout;
   renderGameView();
 }
 
@@ -882,7 +851,7 @@ async function applyGameChanges() {
   if (!child || !game || game.saving) return;
   const wardrobe = game.view === 'wardrobe';
   if (!wardrobe && game.view !== 'room-edit') return;
-  const fields = wardrobe ? outfitChanges(child) : roomLayout(child, game.layout || child);
+  const fields = wardrobe ? outfitChanges(child) : roomLayoutChanges(child, game.layout);
   if (wardrobe && !layeredProfileTypes.includes(profileType(child))) fields.avatarType = 'girl';
   if (Object.keys(fields).length === 0) return;
   game.saving = true;
@@ -952,6 +921,7 @@ async function buyGameItem() {
     } else {
       if (game.itemId === itemId) game.itemId = null;
       if (!result.purchased) notify('이미 보유한 아이템이에요.');
+      else if (category === 'pet') notify('펫을 데려왔어요. 미니룸 꾸미기에서 함께 지낼 수 있어요.');
       else notify(category === 'avatar' ? '내 옷장에 담았어요.' : '미니룸 보유함에 담았어요.');
     }
   } catch (err) {
@@ -1105,7 +1075,7 @@ async function deleteChild(id) {
     notify('삭제 중 오류가 발생했습니다.');
   }
 }
-document.addEventListener('click',async ev=>{const b=ev.target.closest('[data-action]');if(!b||b.disabled)return;const {action,id,date,n,type}=b.dataset;switch(action){case'home':if(state.mode)setView('home');break;case'admin':if(state.mode)setView('admin');break;case'child':setView('child',id);break;case'plans':setView('plans',id);break;case'demo':startDemo();break;case'google':await googleLogin();break;case'logout':await logout();break;case'date':selectDate(date);break;case'month':monthShift(Number(n));break;case'week':selectDate(shift(state.date,Number(n)));break;case'today':selectDate(today());break;case'toggle':await toggle(id,date);break;case'add-child':childDialog();break;case'edit-child':childDialog(id);break;case'enter-miniroom':openMiniroom();break;case'close-miniroom':closeMiniroom();break;case'open-game':openGame(type);break;case'game-category':chooseGameCategory(id);break;case'game-item':chooseGameItem(id);break;case'room-slot':arrangeFurniture(id);break;case'remove-furniture':arrangeFurniture();break;case'apply-game':await applyGameChanges();break;case'buy-item':await buyGameItem();break;case'return-miniroom':returnToMiniroom();break;case'delete-child':await deleteChild(id);break;case'add-task':taskDialog(null,type);break;case'edit-task':taskDialog(id);break;case'delete-task':await deleteTask(id);break;case'close':dialog.close();break;}});
+document.addEventListener('click',async ev=>{const b=ev.target.closest('[data-action]');if(!b||b.disabled)return;const {action,id,date,n,type}=b.dataset;switch(action){case'home':if(state.mode)setView('home');break;case'admin':if(state.mode)setView('admin');break;case'child':setView('child',id);break;case'plans':setView('plans',id);break;case'demo':startDemo();break;case'google':await googleLogin();break;case'logout':await logout();break;case'date':selectDate(date);break;case'month':monthShift(Number(n));break;case'week':selectDate(shift(state.date,Number(n)));break;case'today':selectDate(today());break;case'toggle':await toggle(id,date);break;case'add-child':childDialog();break;case'edit-child':childDialog(id);break;case'enter-miniroom':openMiniroom();break;case'close-miniroom':closeMiniroom();break;case'open-game':openGame(type);break;case'game-category':chooseGameCategory(id);break;case'game-item':chooseGameItem(id);break;case'apply-game':await applyGameChanges();break;case'buy-item':await buyGameItem();break;case'return-miniroom':returnToMiniroom();break;case'delete-child':await deleteChild(id);break;case'add-task':taskDialog(null,type);break;case'edit-task':taskDialog(id);break;case'delete-task':await deleteTask(id);break;case'close':dialog.close();break;}});
 miniroomWindow.addEventListener('close', () => {
   if (miniroomWindow.open) return;
   state.game = null;
