@@ -408,25 +408,26 @@ const boyAvatarDefaults = {
 const shopItems = Object.entries(avatarParts).flatMap(([part, { items }]) =>
   items.filter(item => item.price > 0).map(item => ({ ...item, part })));
 const roomRoot = 'assets/miniroom/';
+const MINIROOM_ITEM_PRICE = 100;
 const shopCatalog = {
   avatar: { label: '아바타', items: shopItems },
   background: {
     label: '배경', field: 'roomBackground', items: [
-      { id: 'sunny-mint-room', label: '햇살 드는 민트방', image: '배경_햇살드는민트방.webp', price: 40 },
-      { id: 'peach-morning-room', label: '복숭아빛 아침방', image: '배경_복숭아빛아침방.webp', price: 40 },
-      { id: 'starlit-attic', label: '별밤 다락방', image: '배경_별밤다락방.webp', price: 40 },
-      { id: 'rainy-window-room', label: '빗소리 창가방', image: '배경_빗소리창가방.webp', price: 40 },
-      { id: 'snowy-winter-room', label: '눈 내리는 겨울방', image: '배경_눈내리는겨울방.webp', price: 40 },
-      { id: 'ocean-view-room', label: '바다 전망방', image: '배경_바다전망방.webp', price: 40 },
-      { id: 'cherry-blossom-room', label: '벚꽃 마루방', image: '배경_벚꽃마루방.webp', price: 40 },
-      { id: 'autumn-forest-room', label: '단풍 드는 숲방', image: '배경_단풍드는숲방.webp', price: 40 },
-      { id: 'lemon-check-room', label: '레몬 체크방', image: '배경_레몬체크방.webp', price: 40 },
-      { id: 'greenhouse-room', label: '초록 온실방', image: '배경_초록온실방.webp', price: 40 }
+      { id: 'sunny-mint-room', label: '햇살 드는 민트방', image: '배경_햇살드는민트방.webp', price: MINIROOM_ITEM_PRICE },
+      { id: 'peach-morning-room', label: '복숭아빛 아침방', image: '배경_복숭아빛아침방.webp', price: MINIROOM_ITEM_PRICE },
+      { id: 'starlit-attic', label: '별밤 다락방', image: '배경_별밤다락방.webp', price: MINIROOM_ITEM_PRICE },
+      { id: 'rainy-window-room', label: '빗소리 창가방', image: '배경_빗소리창가방.webp', price: MINIROOM_ITEM_PRICE },
+      { id: 'snowy-winter-room', label: '눈 내리는 겨울방', image: '배경_눈내리는겨울방.webp', price: MINIROOM_ITEM_PRICE },
+      { id: 'ocean-view-room', label: '바다 전망방', image: '배경_바다전망방.webp', price: MINIROOM_ITEM_PRICE },
+      { id: 'cherry-blossom-room', label: '벚꽃 마루방', image: '배경_벚꽃마루방.webp', price: MINIROOM_ITEM_PRICE },
+      { id: 'autumn-forest-room', label: '단풍 드는 숲방', image: '배경_단풍드는숲방.webp', price: MINIROOM_ITEM_PRICE },
+      { id: 'lemon-check-room', label: '레몬 체크방', image: '배경_레몬체크방.webp', price: MINIROOM_ITEM_PRICE },
+      { id: 'greenhouse-room', label: '초록 온실방', image: '배경_초록온실방.webp', price: MINIROOM_ITEM_PRICE }
     ]
   },
   pet: {
     label: '펫', field: 'roomPet', items: [
-      { id: 'ginger-kitten', label: '치즈 고양이', image: '펫_치즈고양이.png', price: 40 }
+      { id: 'ginger-kitten', label: '치즈 고양이', image: '펫_치즈고양이.png', price: MINIROOM_ITEM_PRICE }
     ]
   }
 };
