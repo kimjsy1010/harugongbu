@@ -99,11 +99,15 @@
   position: absolute;
   z-index: 2;
   bottom: 8.5%;
-  left: calc(50% + clamp(50px, 15%, 145px));
+  left: min(83%, calc(50% + clamp(64px, 25%, 220px)));
   width: min(25%, 138px);
   height: 26%;
   transform: translateX(-50%);
   pointer-events: none;
+}
+.room-pet[data-room-pet="silver-tabby-kitten"] {
+  width: min(20%, 110px);
+  height: 21%;
 }
 .room-pet::before {
   content: "";
@@ -606,7 +610,6 @@ body:has(.miniroom-window[open]) { overflow: hidden; }
   .miniroom-window-actions .star-balance strong { font-size: 21px; }
   .miniroom-window-actions .star-balance-icon { font-size: 18px; }
   .miniroom-scene > .portrait { height: clamp(290px, 53dvh, 450px); }
-  .miniroom-scene .room-pet { left: 73%; }
   .miniroom-menu-row { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px; }
   .miniroom-menu-row h2 { grid-column: 1 / -1; padding: 2px 0; font-size: 13px; }
   .miniroom-menu-button { padding-inline: 4px; font-size: 13px; }
