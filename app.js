@@ -389,7 +389,15 @@ const avatarParts = {
       { id: 'cherry-mary-janes', label: '체리색 메리제인', image: 'shoes/신발_흰양말_체리메리제인.png', group: 'girl', price: 35 },
       { id: 'lilac-velcro', label: '라일락 벨크로 운동화', image: 'shoes/신발_흰양말_라일락벨크로운동화.png', group: 'girl', price: 35 },
       { id: 'green-high-tops', label: '초록 하이탑', image: 'shoes/신발_흰양말_초록하이탑.png', group: 'boy', price: 35 },
-      { id: 'brown-boots', label: '갈색 워커', image: 'shoes/신발_흰양말_갈색워커.png', group: 'boy', price: 35 }
+      { id: 'brown-boots', label: '갈색 워커', image: 'shoes/신발_흰양말_갈색워커.png', group: 'boy', price: 35 },
+      { id: 'cream-bow-flats', label: '크림 리본 플랫', image: 'shoes/신발_크림리본플랫.png', group: 'girl', price: 30 },
+      { id: 'cloud-rain-boots', label: '하늘색 구름 장화', image: 'shoes/신발_하늘색구름장화.png', group: 'girl', price: 40 },
+      { id: 'apricot-check-slip-ons', label: '살구색 체크 슬립온', image: 'shoes/신발_살구색체크슬립온.png', group: 'girl', price: 35 },
+      { id: 'plum-winter-boots', label: '자두색 겨울 부츠', image: 'shoes/신발_자두색겨울부츠.png', group: 'girl', price: 35 },
+      { id: 'navy-indoor-shoes', label: '남색 스트랩 실내화', image: 'shoes/신발_남색스트랩실내화.png', group: 'boy', price: 30 },
+      { id: 'camel-moccasins', label: '카멜 모카신', image: 'shoes/신발_카멜모카신.png', group: 'boy', price: 35 },
+      { id: 'silver-retro-runners', label: '은회색 러닝화', image: 'shoes/신발_은회색러닝화.png', group: 'boy', price: 35 },
+      { id: 'burgundy-hiking-shoes', label: '버건디 트레킹화', image: 'shoes/신발_버건디트레킹화.png', group: 'boy', price: 40 }
     ]
   }
 };
