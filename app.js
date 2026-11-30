@@ -312,76 +312,76 @@ const avatarParts = {
   hair: {
     label: '머리', field: 'avatarHair', items: [
       { id: 'brown-bob', label: '갈색 단발', image: 'hair/머리_갈색단발_앞.png', backImage: 'hair/머리_갈색단발_뒤.png', group: 'girl', price: 0 },
-      { id: 'pigtails', label: '양갈래', image: 'hair/머리_양갈래.png', group: 'girl', price: 60 },
-      { id: 'bun', label: '올림머리', image: 'hair/머리_올림머리.png', group: 'girl', price: 60 },
-      { id: 'long-straight', label: '긴 생머리', image: 'hair/머리_긴생머리_앞.png', backImage: 'hair/머리_긴생머리_뒤.png', group: 'girl', price: 100 },
-      { id: 'side-ponytail', label: '옆 포니테일', image: 'hair/머리_옆포니테일_앞.png', backImage: 'hair/머리_옆포니테일_뒤.png', group: 'girl', price: 100 },
-      { id: 'braided-pigtails', label: '땋은 양갈래', image: 'hair/머리_땋은양갈래_앞.png', backImage: 'hair/머리_땋은양갈래_뒤.png', group: 'girl', price: 100 },
+      { id: 'pigtails', label: '양갈래', image: 'hair/머리_양갈래.png', group: 'girl', price: 30 },
+      { id: 'bun', label: '올림머리', image: 'hair/머리_올림머리.png', group: 'girl', price: 30 },
+      { id: 'long-straight', label: '긴 생머리', image: 'hair/머리_긴생머리_앞.png', backImage: 'hair/머리_긴생머리_뒤.png', group: 'girl', price: 35 },
+      { id: 'side-ponytail', label: '옆 포니테일', image: 'hair/머리_옆포니테일_앞.png', backImage: 'hair/머리_옆포니테일_뒤.png', group: 'girl', price: 35 },
+      { id: 'braided-pigtails', label: '땋은 양갈래', image: 'hair/머리_땋은양갈래_앞.png', backImage: 'hair/머리_땋은양갈래_뒤.png', group: 'girl', price: 35 },
       { id: 'brown-short', label: '갈색 짧은 머리', image: 'hair/머리_갈색짧은머리.png', group: 'boy', price: 0 },
-      { id: 'sport', label: '스포츠 머리', image: 'hair/머리_스포츠.png?v=6', group: 'boy', price: 60 },
-      { id: 'curly', label: '갈색 곱슬머리', image: 'hair/머리_갈색곱슬머리.png', group: 'boy', price: 60 },
-      { id: 'black-middle-part', label: '검은 가르마', image: 'hair/머리_검은가르마.png', group: 'boy', price: 100 },
-      { id: 'chestnut-quiff', label: '밤색 올린 머리', image: 'hair/머리_밤색올린머리.png?v=6', group: 'boy', price: 100 },
-      { id: 'light-brown-fringe', label: '연갈색 내린 머리', image: 'hair/머리_연갈색내린머리.png', group: 'boy', price: 100 }
+      { id: 'sport', label: '스포츠 머리', image: 'hair/머리_스포츠.png?v=6', group: 'boy', price: 30 },
+      { id: 'curly', label: '갈색 곱슬머리', image: 'hair/머리_갈색곱슬머리.png', group: 'boy', price: 30 },
+      { id: 'black-middle-part', label: '검은 가르마', image: 'hair/머리_검은가르마.png', group: 'boy', price: 35 },
+      { id: 'chestnut-quiff', label: '밤색 올린 머리', image: 'hair/머리_밤색올린머리.png?v=6', group: 'boy', price: 35 },
+      { id: 'light-brown-fringe', label: '연갈색 내린 머리', image: 'hair/머리_연갈색내린머리.png', group: 'boy', price: 35 }
     ]
   },
   face: {
     label: '얼굴', field: 'avatarFace', items: [
       { id: 'smile', label: '기본 미소', image: 'face/얼굴_기본미소.png' },
       { id: 'wink', label: '윙크', image: 'face/얼굴_윙크.png' },
-      { id: 'big-laugh', label: '활짝 웃음', image: 'face/얼굴_활짝웃음.png', price: 100 },
-      { id: 'surprised', label: '깜짝 놀람', image: 'face/얼굴_깜짝놀람.png', price: 100 },
-      { id: 'pout', label: '뾰로통', image: 'face/얼굴_뾰로통.png', price: 100 },
-      { id: 'sleepy', label: '졸린 표정', image: 'face/얼굴_졸린표정.png', price: 100 },
-      { id: 'round-button-smile', label: '부드럽고 밝은 인상', image: 'face/얼굴_동그란눈미소.png?v=2', price: 100 },
-      { id: 'calm-almond', label: '또렷하고 단정한 인상', image: 'face/얼굴_차분한아몬드눈.png?v=2', price: 100 },
-      { id: 'shy-downturned', label: '수줍은 미소', image: 'face/얼굴_수줍은처진눈.png?v=2', price: 100 },
-      { id: 'mischievous-upturned', label: '장난기 있는 미소', image: 'face/얼굴_장난기올라간눈.png?v=2', price: 100 },
-      { id: 'curious-folded-lids', label: '호기심 어린 눈매', image: 'face/얼굴_쌍꺼풀호기심.png?v=2', price: 100 },
-      { id: 'freckled-grin', label: '반달 눈웃음', image: 'face/얼굴_주근깨활짝웃음.png?v=2', price: 100 }
+      { id: 'big-laugh', label: '활짝 웃음', image: 'face/얼굴_활짝웃음.png', price: 35 },
+      { id: 'surprised', label: '깜짝 놀람', image: 'face/얼굴_깜짝놀람.png', price: 35 },
+      { id: 'pout', label: '뾰로통', image: 'face/얼굴_뾰로통.png', price: 35 },
+      { id: 'sleepy', label: '졸린 표정', image: 'face/얼굴_졸린표정.png', price: 35 },
+      { id: 'round-button-smile', label: '부드럽고 밝은 인상', image: 'face/얼굴_동그란눈미소.png?v=2', price: 35 },
+      { id: 'calm-almond', label: '또렷하고 단정한 인상', image: 'face/얼굴_차분한아몬드눈.png?v=2', price: 35 },
+      { id: 'shy-downturned', label: '수줍은 미소', image: 'face/얼굴_수줍은처진눈.png?v=2', price: 35 },
+      { id: 'mischievous-upturned', label: '장난기 있는 미소', image: 'face/얼굴_장난기올라간눈.png?v=2', price: 35 },
+      { id: 'curious-folded-lids', label: '호기심 어린 눈매', image: 'face/얼굴_쌍꺼풀호기심.png?v=2', price: 35 },
+      { id: 'freckled-grin', label: '반달 눈웃음', image: 'face/얼굴_주근깨활짝웃음.png?v=2', price: 35 }
     ]
   },
   top: {
     label: '상의', field: 'avatarTop', items: [
       { id: 'pink', label: '분홍 반팔', image: 'tops/상의_분홍반팔티셔츠.png', group: 'girl' },
       { id: 'blue', label: '하늘색 반팔', image: 'tops/상의_하늘색반팔티셔츠.png', group: 'boy' },
-      { id: 'ribbon-blouse', label: '리본 블라우스', image: 'tops/상의_리본블라우스.png', group: 'girl', price: 100 },
-      { id: 'coral-cardigan', label: '코랄 반팔 가디건', image: 'tops/상의_코랄반팔가디건.png', group: 'girl', price: 100 },
-      { id: 'teal-polo', label: '청록 폴로 셔츠', image: 'tops/상의_청록폴로셔츠.png', group: 'boy', price: 100 },
-      { id: 'mustard-varsity', label: '머스터드 야구 재킷', image: 'tops/상의_머스터드야구재킷.png', group: 'boy', price: 100 },
-      { id: 'mint', label: '민트색 반팔', image: 'tops/상의_하늘색반팔티셔츠.png', group: 'shared', price: 60 },
-      { id: 'lavender', label: '연보라색 반팔', image: 'tops/상의_하늘색반팔티셔츠.png', group: 'shared', price: 100 },
-      { id: 'olive-safari-shirt', label: '올리브 사파리 셔츠', image: 'tops/상의_올리브사파리셔츠.png', group: 'boy', price: 120 },
-      { id: 'navy-zip-hoodie', label: '남색 후드 집업', image: 'tops/상의_남색후드집업.png', group: 'boy', price: 180 },
-      { id: 'burgundy-rugby-shirt', label: '버건디 럭비 셔츠', image: 'tops/상의_버건디럭비셔츠.png', group: 'boy', price: 150 },
-      { id: 'denim-layered-vest', label: '데님 레이어드 조끼', image: 'tops/상의_데님레이어드조끼.png', group: 'boy', price: 150 },
-      { id: 'lilac-ruffle-blouse', label: '라일락 프릴 블라우스', image: 'tops/상의_라일락프릴블라우스.png', group: 'girl', price: 150 },
-      { id: 'berry-knit-vest', label: '베리색 니트 조끼', image: 'tops/상의_베리색니트조끼.png', group: 'girl', price: 150 },
-      { id: 'cream-daisy-sweatshirt', label: '데이지 맨투맨', image: 'tops/상의_데이지맨투맨.png', group: 'girl', price: 120 },
-      { id: 'peach-sailor-blouse', label: '살구색 세일러 블라우스', image: 'tops/상의_살구색세일러블라우스.png', group: 'girl', price: 180 },
-      { id: 'ocean-striped-tee', label: '바다 줄무늬 반팔', image: 'tops/상의_바다줄무늬반팔.png', group: 'shared', price: 120 },
-      { id: 'forest-pullover', label: '숲빛 후드티', image: 'tops/상의_숲빛후드티.png', group: 'shared', price: 150 },
-      { id: 'periwinkle-windbreaker', label: '보랏빛 바람막이', image: 'tops/상의_보랏빛바람막이.png', group: 'shared', price: 180 },
-      { id: 'honey-plaid-shirt', label: '꿀빛 체크 셔츠', image: 'tops/상의_꿀빛체크셔츠.png', group: 'shared', price: 150 }
+      { id: 'ribbon-blouse', label: '리본 블라우스', image: 'tops/상의_리본블라우스.png', group: 'girl', price: 35 },
+      { id: 'coral-cardigan', label: '코랄 반팔 가디건', image: 'tops/상의_코랄반팔가디건.png', group: 'girl', price: 35 },
+      { id: 'teal-polo', label: '청록 폴로 셔츠', image: 'tops/상의_청록폴로셔츠.png', group: 'boy', price: 35 },
+      { id: 'mustard-varsity', label: '머스터드 야구 재킷', image: 'tops/상의_머스터드야구재킷.png', group: 'boy', price: 35 },
+      { id: 'mint', label: '민트색 반팔', image: 'tops/상의_하늘색반팔티셔츠.png', group: 'shared', price: 30 },
+      { id: 'lavender', label: '연보라색 반팔', image: 'tops/상의_하늘색반팔티셔츠.png', group: 'shared', price: 35 },
+      { id: 'olive-safari-shirt', label: '올리브 사파리 셔츠', image: 'tops/상의_올리브사파리셔츠.png', group: 'boy', price: 30 },
+      { id: 'navy-zip-hoodie', label: '남색 후드 집업', image: 'tops/상의_남색후드집업.png', group: 'boy', price: 40 },
+      { id: 'burgundy-rugby-shirt', label: '버건디 럭비 셔츠', image: 'tops/상의_버건디럭비셔츠.png', group: 'boy', price: 35 },
+      { id: 'denim-layered-vest', label: '데님 레이어드 조끼', image: 'tops/상의_데님레이어드조끼.png', group: 'boy', price: 35 },
+      { id: 'lilac-ruffle-blouse', label: '라일락 프릴 블라우스', image: 'tops/상의_라일락프릴블라우스.png', group: 'girl', price: 35 },
+      { id: 'berry-knit-vest', label: '베리색 니트 조끼', image: 'tops/상의_베리색니트조끼.png', group: 'girl', price: 35 },
+      { id: 'cream-daisy-sweatshirt', label: '데이지 맨투맨', image: 'tops/상의_데이지맨투맨.png', group: 'girl', price: 30 },
+      { id: 'peach-sailor-blouse', label: '살구색 세일러 블라우스', image: 'tops/상의_살구색세일러블라우스.png', group: 'girl', price: 40 },
+      { id: 'ocean-striped-tee', label: '바다 줄무늬 반팔', image: 'tops/상의_바다줄무늬반팔.png', group: 'shared', price: 30 },
+      { id: 'forest-pullover', label: '숲빛 후드티', image: 'tops/상의_숲빛후드티.png', group: 'shared', price: 35 },
+      { id: 'periwinkle-windbreaker', label: '보랏빛 바람막이', image: 'tops/상의_보랏빛바람막이.png', group: 'shared', price: 40 },
+      { id: 'honey-plaid-shirt', label: '꿀빛 체크 셔츠', image: 'tops/상의_꿀빛체크셔츠.png', group: 'shared', price: 35 }
     ]
   },
   bottom: {
     label: '하의', field: 'avatarBottom', items: [
       { id: 'cream-shorts', label: '크림색 반바지', image: 'bottoms/하의_크림색반바지.png', group: 'shared' },
-      { id: 'navy-pleated-skirt', label: '남색 주름치마', image: 'bottoms/하의_남색주름치마.png', group: 'girl', price: 100 },
-      { id: 'lavender-denim-shorts', label: '연보라 데님 반바지', image: 'bottoms/하의_연보라데님반바지.png', group: 'girl', price: 100 },
-      { id: 'khaki-cargo-shorts', label: '카키 카고 반바지', image: 'bottoms/하의_카키카고반바지.png', group: 'boy', price: 100 },
-      { id: 'navy-joggers', label: '남색 조거 팬츠', image: 'bottoms/하의_남색조거팬츠.png', group: 'boy', price: 100 }
+      { id: 'navy-pleated-skirt', label: '남색 주름치마', image: 'bottoms/하의_남색주름치마.png', group: 'girl', price: 35 },
+      { id: 'lavender-denim-shorts', label: '연보라 데님 반바지', image: 'bottoms/하의_연보라데님반바지.png', group: 'girl', price: 35 },
+      { id: 'khaki-cargo-shorts', label: '카키 카고 반바지', image: 'bottoms/하의_카키카고반바지.png', group: 'boy', price: 35 },
+      { id: 'navy-joggers', label: '남색 조거 팬츠', image: 'bottoms/하의_남색조거팬츠.png', group: 'boy', price: 35 }
     ]
   },
   shoes: {
     label: '신발', field: 'avatarShoes', items: [
       { id: 'pink-sneakers', label: '흰 양말과 분홍 운동화', image: 'shoes/신발_흰양말_분홍운동화.png', group: 'girl' },
       { id: 'blue-sneakers', label: '흰 양말과 파란 운동화', image: 'shoes/신발_흰양말_파란운동화.png', group: 'boy', price: 0 },
-      { id: 'cherry-mary-janes', label: '체리색 메리제인', image: 'shoes/신발_흰양말_체리메리제인.png', group: 'girl', price: 100 },
-      { id: 'lilac-velcro', label: '라일락 벨크로 운동화', image: 'shoes/신발_흰양말_라일락벨크로운동화.png', group: 'girl', price: 100 },
-      { id: 'green-high-tops', label: '초록 하이탑', image: 'shoes/신발_흰양말_초록하이탑.png', group: 'boy', price: 100 },
-      { id: 'brown-boots', label: '갈색 워커', image: 'shoes/신발_흰양말_갈색워커.png', group: 'boy', price: 100 }
+      { id: 'cherry-mary-janes', label: '체리색 메리제인', image: 'shoes/신발_흰양말_체리메리제인.png', group: 'girl', price: 35 },
+      { id: 'lilac-velcro', label: '라일락 벨크로 운동화', image: 'shoes/신발_흰양말_라일락벨크로운동화.png', group: 'girl', price: 35 },
+      { id: 'green-high-tops', label: '초록 하이탑', image: 'shoes/신발_흰양말_초록하이탑.png', group: 'boy', price: 35 },
+      { id: 'brown-boots', label: '갈색 워커', image: 'shoes/신발_흰양말_갈색워커.png', group: 'boy', price: 35 }
     ]
   }
 };
@@ -390,7 +390,7 @@ const boyAvatarDefaults = {
   hair: 'brown-short', face: 'smile', top: 'blue', bottom: 'cream-shorts', shoes: 'blue-sneakers'
 };
 const shopItems = Object.entries(avatarParts).flatMap(([part, { items }]) =>
-  items.filter(item => Object.hasOwn(item, 'price')).map(item => ({ ...item, part })));
+  items.filter(item => item.price > 0).map(item => ({ ...item, part })));
 const roomRoot = 'assets/miniroom/';
 const shopCatalog = {
   avatar: { label: '아바타', items: shopItems },
@@ -739,10 +739,12 @@ function renderRoomEditor(child) {
   </div>`;
 }
 
-function currentShopItems() {
+function currentShopItems(child) {
   const { view, category } = state.game;
-  return view === 'avatar-shop' ? shopCatalog.avatar.items.filter(item => item.part === category)
-    : roomCategories[category].items;
+  if (view === 'avatar-shop') {
+    return shopCatalog.avatar.items.filter(item => item.part === category && !ownsItem(child, item));
+  }
+  return roomCategories[category].items.filter(item => !ownsItem(child, item, category));
 }
 
 function renderShop(child) {
@@ -750,13 +752,10 @@ function renderShop(child) {
   const avatar = view === 'avatar-shop';
   const catalogCategory = avatar ? 'avatar' : category;
   const previewType = profileType(child) === 'boy' ? 'boy' : 'girl';
-  const items = currentShopItems();
+  const items = currentShopItems(child);
   const categories = gamePages[view].categories;
   const label = categories[category].label;
   const selected = items.find(item => item.id === itemId);
-  const included = selected?.price === 0;
-  const owned = selected && ownsItem(child, selected, catalogCategory);
-  const storageLabel = avatar ? '아바타 꾸미기' : '미니룸 보유함';
   const missing = selected ? Math.max(0, selected.price - starBalance(child)) : 0;
   const busy = pendingPurchases.has(child.id);
   const figure = avatar ? profileImage(selected ? {
@@ -766,8 +765,8 @@ function renderShop(child) {
   } : child, 'wardrobe-figure', previewType) : selected ? itemArt(category, selected, child) : '';
   const listing = items.length ? gameItemGrid(category, items, item => itemTile(child, catalogCategory, item, {
     selected: item.id === itemId,
-    label: item.price === 0 ? '무료' : ownsItem(child, item, catalogCategory) ? '보유 중' : `★ ${item.price}`
-  })) : `<p class="game-empty">아직 판매 중인 ${label} 아이템이 없어요.</p>`;
+    label: `★ ${item.price}`
+  })) : `<p class="game-empty">구매할 수 있는 ${label} 아이템이 없어요.</p>`;
   return `<div class="game-workbench shop-workbench${avatar ? ' avatar-items-workbench avatar-shop-workbench' : ''}">
     <section class="game-panel">
       <h2>판매 아이템</h2>
@@ -778,11 +777,10 @@ function renderShop(child) {
       ${figure}
       ${selected ? `<div class="shop-detail">
         <h2>${e(selected.label)}</h2>
-        ${owned ? `<p class="game-hint">${included ? '무료 기본 아이템' : '보유 중'} · ${storageLabel}</p>` : `
-          <button type="button" class="btn primary" data-action="buy-item"
-            ${missing || busy ? 'disabled' : ''}>${busy ? '구매 중…' : `별 ${selected.price}개로 구매`}</button>
-          ${missing ? `<p class="game-hint">별 ${missing}개가 더 필요해요.</p>` : ''}`}
-      </div>` : '<p class="game-empty">상품을 선택해 미리 보세요.</p>'}
+        <button type="button" class="btn primary" data-action="buy-item"
+          ${missing || busy ? 'disabled' : ''}>${busy ? '구매 중…' : `별 ${selected.price}개로 구매`}</button>
+        ${missing ? `<p class="game-hint">별 ${missing}개가 더 필요해요.</p>` : ''}
+      </div>` : items.length ? '<p class="game-empty">상품을 선택해 미리 보세요.</p>' : ''}
     </section>` : ''}
   </div>`;
 }
@@ -816,7 +814,7 @@ function chooseGameItem(id) {
       game.itemId = id === game.itemId ? null : id;
     }
   } else if (shop) {
-    if (!currentShopItems().some(item => item.id === id)) return;
+    if (!currentShopItems(child).some(item => item.id === id)) return;
     game.itemId = id;
   }
   renderGameView();
@@ -903,15 +901,19 @@ async function buyGameItem() {
   if (!gamePages[game?.view]?.shop || !child || pendingPurchases.has(child.id)) return;
   const category = game.view === 'avatar-shop' ? 'avatar' : game.category;
   const { itemId } = game;
-  const item = currentShopItems().find(entry => entry.id === itemId);
-  if (!item || ownsItem(child, item, category)) return;
+  const item = currentShopItems(child).find(entry => entry.id === itemId);
+  if (!item) return;
   pendingPurchases.add(child.id);
   renderGameView();
   try {
     const result = await saveShopItem(child.id, item, category);
-    if (!result) notify('별이 부족해요.');
-    else if (!result.purchased) notify('이미 보유한 아이템이에요.');
-    else notify(category === 'avatar' ? '내 옷장에 담았어요.' : '미니룸 보유함에 담았어요.');
+    if (!result) {
+      notify('별이 부족해요.');
+    } else {
+      if (game.itemId === itemId) game.itemId = null;
+      if (!result.purchased) notify('이미 보유한 아이템이에요.');
+      else notify(category === 'avatar' ? '내 옷장에 담았어요.' : '미니룸 보유함에 담았어요.');
+    }
   } catch (err) {
     console.error(err);
     notify('구매하지 못했어요. 다시 눌러 주세요.');
