@@ -9,7 +9,8 @@ const KEY='harugongbu-demo-v1';
 const DAYS=['월','화','수','목','금','토','일'];
 const PHOTO_MAX=200000;
 const STARS_PER_TASK=1;
-const WEEKLY_BONUS_STARS=10;
+const DAILY_BONUS_STARS=5;
+const WEEKLY_BONUS_STARS=20;
 const pendingChecks=new Set();
 const pendingPurchases=new Set();
 const state={mode:null,view:'login',children:[],tasks:[],checks:{},childId:null,date:dateKey(new Date()),month:dateKey(new Date()).slice(0,7),game:null};
@@ -104,32 +105,54 @@ function wasStarAwarded(check) {
   return check?.starAwarded ?? (typeof check?.completed === 'boolean');
 }
 
-function otherWeeklyCheckKeys(tasks, task, date) {
-  const dates = week(date);
-  const currentKey = keyFor(task.id, date);
-  return tasks.filter(item => item.childId === task.childId)
-    .flatMap(item => dates.filter(day => applies(item, day)).map(day => keyFor(item.id, day)))
-    .filter(key => key !== currentKey);
+function weeklyBonusAmount(child, weekStart) {
+  const award = child.weeklyBonuses?.[weekStart];
+  // Boolean entries were awarded before the weekly bonus increased.
+  if (award === true) return 10;
+  return Number.isSafeInteger(award) ? award : 0;
 }
 
-function checkChange(child, task, date, previous, completed, earnsWeeklyBonus) {
+function otherPlanChecks(tasks, task, date, includeWeek) {
+  const dates = includeWeek ? week(date) : [date];
+  const plan = tasks.filter(item => item.childId === task.childId);
+  return dates.flatMap(day => plan
+    .filter(item => (day !== date || item.id !== task.id) && applies(item, day))
+    .map(item => ({ date: day, key: keyFor(item.id, day) })));
+}
+
+function earnedBonuses(checks, date, includeWeek) {
+  const incomplete = checks.filter(check => !isComplete(check.record));
+  return {
+    daily: !incomplete.some(check => check.date === date),
+    weekly: includeWeek && incomplete.length === 0
+  };
+}
+
+function checkChange(child, task, date, previous, completed, earns = {}) {
   if (isComplete(previous) === completed) return null;
   const weekStart = monday(date);
-  const hadWeeklyBonus = child.weeklyBonuses?.[weekStart] === true;
-  const hasWeeklyBonus = completed && (hadWeeklyBonus || earnsWeeklyBonus);
-  const bonusDelta = (Number(hasWeeklyBonus) - Number(hadWeeklyBonus)) * WEEKLY_BONUS_STARS;
+  const paidDaily = child.dailyBonuses?.[date] ?? 0;
+  const paidWeekly = weeklyBonusAmount(child, weekStart);
+  const dailyAward = completed ? paidDaily || (earns.daily ? DAILY_BONUS_STARS : 0) : 0;
+  const weeklyAward = completed ? paidWeekly || (earns.weekly ? WEEKLY_BONUS_STARS : 0) : 0;
+  const dailyBonusDelta = dailyAward - paidDaily;
+  const weeklyBonusDelta = weeklyAward - paidWeekly;
   const taskDelta = (Number(completed) - Number(wasStarAwarded(previous))) * STARS_PER_TASK;
-  const delta = taskDelta + bonusDelta;
+  const delta = taskDelta + dailyBonusDelta + weeklyBonusDelta;
   const stars = starTotal(child) + delta;
   const fields = delta ? { stars } : {};
-  if (bonusDelta) {
-    fields.weeklyBonuses = { ...child.weeklyBonuses };
-    if (hasWeeklyBonus) fields.weeklyBonuses[weekStart] = true;
-    else delete fields.weeklyBonuses[weekStart];
+  for (const [field, period, award, difference] of [
+    ['dailyBonuses', date, dailyAward, dailyBonusDelta],
+    ['weeklyBonuses', weekStart, weeklyAward, weeklyBonusDelta]
+  ]) {
+    if (!difference) continue;
+    fields[field] = { ...child[field] };
+    if (award) fields[field][period] = award;
+    else delete fields[field][period];
   }
   return {
     record: { taskId: task.id, childId: task.childId, date, completed, starAwarded: completed },
-    fields, delta, taskDelta, bonusDelta, stars
+    fields, delta, taskDelta, dailyBonusDelta, weeklyBonusDelta, stars
   };
 }
 
@@ -141,9 +164,15 @@ async function saveTaskCheck(task, date, completed) {
       const currentTask = data.tasks.find(item => item.id === task.id);
       if (!child || currentTask?.childId !== child.id || !applies(currentTask, date))
         throw new Error('학습 과제를 찾을 수 없습니다.');
-      const earnsWeeklyBonus = completed && !child.weeklyBonuses?.[monday(date)] &&
-        otherWeeklyCheckKeys(data.tasks, task, date).every(otherKey => isComplete(data.checks[otherKey]));
-      const change = checkChange(child, task, date, data.checks[key], completed, earnsWeeklyBonus);
+      const previous = data.checks[key];
+      const includeWeek = !weeklyBonusAmount(child, monday(date));
+      let earns;
+      if (completed && (includeWeek || !child.dailyBonuses?.[date])) {
+        const checks = otherPlanChecks(data.tasks, currentTask, date, includeWeek)
+          .map(check => ({ ...check, record: data.checks[check.key] }));
+        earns = earnedBonuses(checks, date, includeWeek);
+      }
+      const change = checkChange(child, task, date, previous, completed, earns);
       if (!change) return null;
       data.checks[key] = change.record;
       Object.assign(child, change.fields);
@@ -165,15 +194,18 @@ async function saveTaskCheck(task, date, completed) {
     const child = childDoc.data();
     const previous = checkDoc.data();
     if (isComplete(previous) === completed) return null;
-    let earnsWeeklyBonus = false;
-    if (completed && !child.weeklyBonuses?.[monday(date)]) {
+    const includeWeek = !weeklyBonusAmount(child, monday(date));
+    let earns;
+    if (completed && (includeWeek || !child.dailyBonuses?.[date])) {
       const plans = await fb.getDocsFromServer(fb.query(tasksRef, fb.where('childId', '==', task.childId)));
       const tasks = plans.docs.map(doc => ({ ...doc.data(), id: doc.id }));
-      const otherKeys = otherWeeklyCheckKeys(tasks, task, date);
-      const otherChecks = await Promise.all(otherKeys.map(otherKey => transaction.get(fb.doc(checksRef, otherKey))));
-      earnsWeeklyBonus = otherChecks.every(doc => isComplete(doc.data()));
+      const checks = await Promise.all(otherPlanChecks(tasks, currentTask, date, includeWeek).map(async check => {
+        const doc = await transaction.get(fb.doc(checksRef, check.key));
+        return { ...check, record: doc.data() };
+      }));
+      earns = earnedBonuses(checks, date, includeWeek);
     }
-    const change = checkChange(child, task, date, previous, completed, earnsWeeklyBonus);
+    const change = checkChange(child, task, date, previous, completed, earns);
     transaction.set(checkRef, change.record);
     if (change.delta) transaction.update(childRef, change.fields);
     return change;
@@ -210,7 +242,7 @@ function taskStarBadge(delta) {
   return `<span class="task-star${delta < 0 ? ' task-star-deduction' : ''}" aria-hidden="true">${delta > 0 ? '+' : '−'}${Math.abs(delta)} ★</span>`;
 }
 
-function showStarChange(taskId, date, { delta, taskDelta, bonusDelta, stars }) {
+function showStarChange(taskId, date, { delta, taskDelta, dailyBonusDelta, weeklyBonusDelta, stars }) {
   const row = Array.from(app.querySelectorAll('.daily-task[data-action="toggle"]'))
     .find(button => button.dataset.id === taskId && button.dataset.date === date);
   if (row && taskDelta) {
@@ -221,12 +253,12 @@ function showStarChange(taskId, date, { delta, taskDelta, bonusDelta, stars }) {
     if (taskDelta < 0) setTimeout(() => badge.remove(), 2200);
   }
   app.querySelector('.room-actions .star-balance')?.classList.add('star-change-pop');
-  if (bonusDelta > 0) {
-    notify(`주간 계획 달성! 보너스 별 ${WEEKLY_BONUS_STARS}개를 받았어요. ★`);
-    return;
-  }
-  if (bonusDelta < 0) {
-    notify(`완료를 취소해 주간 보너스 별 ${WEEKLY_BONUS_STARS}개가 줄었어요.`);
+  const bonuses = [
+    dailyBonusDelta && `하루 보너스 별 ${Math.abs(dailyBonusDelta)}개`,
+    weeklyBonusDelta && `주간 보너스 별 ${Math.abs(weeklyBonusDelta)}개`
+  ].filter(Boolean).join(' · ');
+  if (bonuses) {
+    notify(delta > 0 ? `계획 달성! ${bonuses}를 받았어요. ★` : `완료를 취소해 ${bonuses}가 줄었어요.`);
     return;
   }
   if (delta > 0) notify(stars <= 0 ? '받은 별로 먼저 사용한 별을 채웠어요.' : `별 ${delta}개를 받았어요! ★`);
@@ -262,6 +294,9 @@ function renderDaily(child) {
   const isToday = date === today();
   const future = date > today();
   const daily = count(child.id, [date]);
+  const dailyBonus = child.dailyBonuses?.[date];
+  const bonusNote = dailyBonus ? `하루 보너스 별 <strong>${dailyBonus}개</strong>를 받았어요! ★` :
+    `하루 계획을 모두 달성하면 <strong>보너스 별 ${DAILY_BONUS_STARS}개</strong>를 더 받을 수 있어요.`;
   const heading = isToday ? '오늘의 공부' : future ? '학습 계획' : '학습 기록';
   const description = isToday ? '공부를 마친 뒤 하나씩 눌러 체크해요.' :
     future ? '아직 공부할 날짜가 아니에요. 계획만 볼 수 있어요.' : '지난 날짜의 기록이에요. 오늘의 공부만 체크할 수 있어요.';
@@ -290,6 +325,7 @@ function renderDaily(child) {
       </div>
     </div>
     ${rows ? `<div class="daily-list">${rows}</div>${bar(daily.pct)}` : '<div class="empty">이날은 계획된 공부가 없어요.</div>'}
+    ${dailyBonus || (isToday && daily.total > 0) ? `<p class="summary-note">${bonusNote}</p>` : ''}
   </section>`;
 }
 function weekStatus(t,d){
@@ -299,8 +335,9 @@ function weekStatus(t,d){
 }
 function renderChild(){
  const c=selectedChild(),dates=week(state.date),n=count(c.id,dates),rows=state.tasks.filter(t=>t.childId===c.id&&dates.some(d=>applies(t,d))).sort(sortTasks);
- const weeklyBonusNote = c.weeklyBonuses?.[dates[0]]
-   ? `이번 주 보너스 별 <strong>${WEEKLY_BONUS_STARS}개</strong>를 받았어요! ★`
+ const weeklyBonus = weeklyBonusAmount(c, dates[0]);
+ const weeklyBonusNote = weeklyBonus
+   ? `주간 보너스 별 <strong>${weeklyBonus}개</strong>를 받았어요! ★`
    : `주간 계획을 모두 달성하면 <strong>보너스 별 ${WEEKLY_BONUS_STARS}개</strong>를 더 받을 수 있어요.`;
  app.innerHTML=`<div class="wrap"><button class="back" data-action="home">← 홈으로</button><div class="child-heading room-heading">${profileImage(c, 'avatar')}<div class="room-title"><h1 tabindex="-1">${e(c.name)}의 공부방</h1><p>${e(c.grade||'나의 학습 계획')} · 오늘 할 공부를 하나씩 체크해요.</p></div><div class="room-actions">${starBadge(c)}</div></div><div class="study-room-top">${renderDaily(c)}${renderRoomPanel(c)}</div><div class="top-grid">${renderCalendar(c)}<section class="panel week-metrics"><div><div class="panel-head"><h2>주간 학습 현황</h2></div><small>${shortDate(dates[0])} ~ ${shortDate(dates[6])} · 월~일</small><div class="big-stat">${n.total?n.pct+'%':'–'}</div><strong>주간 계획 달성률</strong>${bar(n.pct)}<p class="summary-note">${n.total?(n.complete===n.total?'모든 공부를 완료했어요!':`선택한 주의 전체 계획 ${n.total}개 중 ${n.complete}개 완료했어요.`):'선택한 주에는 등록된 공부가 없어요.'}</p><p class="summary-note">${weeklyBonusNote}</p></div><div class="stats"><div class="stat"><strong>${n.complete}</strong><small>완료</small></div><div class="stat"><strong>${n.total}</strong><small>전체 계획</small></div><div class="stat"><strong>${n.total-n.complete}</strong><small>남은 계획</small></div></div></section></div><section class="panel week-panel"><div class="panel-head"><div><h2>주간 학습 대시보드</h2><p>한 주의 공부 기록을 확인해요. 완료 체크는 오늘의 공부에서만 할 수 있어요.</p></div><div class="week-nav"><button class="arrow" data-action="week" data-n="-7" aria-label="이전 주">‹</button><strong>${shortDate(dates[0])} ~ ${shortDate(dates[6])}</strong><button class="arrow" data-action="week" data-n="7" aria-label="다음 주">›</button></div></div>${rows.length?`<div class="table-scroll"><table class="week-table"><thead><tr><th>학습 과제</th>${dates.map((d,i)=>`<th class="${d===state.date?'selected-col':''}"><button class="day-header" data-action="date" data-date="${d}">${DAYS[i]}<small>${shortDate(d)}</small></button></th>`).join('')}</tr></thead><tbody>${rows.map(t=>`<tr><td><span class="subject">${e(t.subject)}</span><span class="task-name">${e(t.title)}</span></td>${dates.map(d=>`<td class="${d===state.date?'selected-col':''}">${weekStatus(t,d)}</td>`).join('')}</tr>`).join('')}<tr class="foot-row"><td>일일 달성 현황</td>${dates.map(d=>{let x=count(c.id,[d]);return `<td class="${d===state.date?'selected-col':''}">${x.total?`${x.complete}/${x.total}`:'–'}</td>`;}).join('')}</tr></tbody></table></div><div class="legend"><span>✓ 완료</span><span>미완료: 공부하지 않은 계획</span><span>예정: 미래 계획</span><span>– 계획 없음</span></div>`:'<div class="empty">이 주의 학습 계획이 없어요.</div>'}</section></div>`;
 }
