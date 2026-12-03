@@ -7,6 +7,7 @@ const roomView = (() => {
   const spriteHeight = 1448;
   const avatarGround = .972;
   const referenceY = roomPerspective.screenPoint(roomData.defaults().avatarPosition).y;
+  const avatarHeightSlope = .28 / (referenceY - roomPerspective.horizon);
   const images = new Map();
 
   function avatarMarkup(look, prefix = '') {
@@ -39,8 +40,7 @@ const roomView = (() => {
   }
 
   function avatarHeight(y) {
-    const horizon = roomPerspective.horizon;
-    return .28 * (y - horizon) / (referenceY - horizon);
+    return avatarHeightSlope * (y - roomPerspective.horizon);
   }
 
   function depthOrder(model, point, host) {
@@ -106,5 +106,5 @@ const roomView = (() => {
     return world;
   }
 
-  return { avatarMarkup, avatarGround, avatarBounds, avatarHeight, depthOrder, imageFor, summary };
+  return { avatarMarkup, avatarGround, avatarBounds, avatarHeight, avatarHeightSlope, depthOrder, imageFor, summary };
 })();

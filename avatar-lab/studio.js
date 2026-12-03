@@ -371,8 +371,7 @@ function updateRoomDrag(event) {
   const dx = pointer.x - pointerAtStart.x;
   const dy = pointer.y - pointerAtStart.y;
   // Keep the part being held under the pointer as depth changes the sprite's size.
-  const scaleRate = avatarObject.height / (avatarReferenceY - roomPerspective.horizon);
-  const y = start.y + dy / (1 - grabY * scaleRate);
+  const y = start.y + dy / (1 - grabY * roomView.avatarHeightSlope);
   const x = start.x + dx + grabX * (roomView.avatarHeight(y) - roomView.avatarHeight(start.y));
   const oldSupport = activeDrag.position.support?.id;
   activeDrag.position = dx || dy ? positionFromView(object, x, y, pointer) : original;
@@ -783,7 +782,7 @@ window.addEventListener('pointermove', event => {
     }
   }
   if (event.pointerId !== activeDrag?.pointerId) return;
-  if (event.buttons & 1) updateRoomDrag(event);
+  if (event.pointerType === 'touch' || (event.buttons & 1)) updateRoomDrag(event);
   else stopRoomDrag(false);
 });
 
