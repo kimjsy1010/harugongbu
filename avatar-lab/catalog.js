@@ -87,6 +87,12 @@ const labCatalog = {
     {"id": "forest-check-crops", "label": "숲빛 체크 7부 바지", "image": "bottoms/하의_숲빛체크7부바지.png", "crop": [357, 960, 725, 1178]},
     {"id": "charcoal-pleated-slacks", "label": "먹색 핀턱 슬랙스", "image": "bottoms/하의_먹색핀턱슬랙스.png", "crop": [363, 960, 719, 1226]},
     {"id": "brick-track-pants", "label": "벽돌색 트랙 팬츠", "image": "bottoms/하의_벽돌색트랙팬츠.png", "crop": [359, 959, 723, 1224]},
+    {"id": "lilac-star-skirt", "label": "라일락 별자수 치마", "image": "bottoms/하의_라일락별자수치마.png", "crop": [323, 953, 759, 1135]},
+    {"id": "strawberry-gingham-bloomers", "label": "딸기 체크 블루머", "image": "bottoms/하의_딸기체크블루머.png", "crop": [344, 951, 738, 1121]},
+    {"id": "sand-corduroy-pants", "label": "모래색 코듀로이 팬츠", "image": "bottoms/하의_모래색코듀로이팬츠.png", "crop": [358, 951, 724, 1227]},
+    {"id": "teal-patch-crops", "label": "청록 패치 7부 바지", "image": "bottoms/하의_청록패치7부바지.png", "crop": [353, 949, 729, 1179]},
+    {"id": "oat-stripe-linen-pants", "label": "크림 줄무늬 린넨 바지", "image": "bottoms/하의_크림줄무늬린넨바지.png", "crop": [353, 948, 729, 1180]},
+    {"id": "ink-wide-leg-denim", "label": "먹청 스티치 와이드진", "image": "bottoms/하의_먹청스티치와이드진.png", "crop": [355, 951, 727, 1227]},
   ] },
   shoes: { label: "신발", items: [
     {"id": "pink-sneakers", "label": "흰 양말과 분홍 운동화", "image": "shoes/신발_흰양말_분홍운동화.png", "crop": [378, 1218, 703, 1407]},
