@@ -1,0 +1,35 @@
+.studio-avatar-art {
+  position: relative;
+  height: 100%;
+  width: auto;
+  aspect-ratio: .75;
+  max-width: 100%;
+}
+.studio-avatar-art > img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  pointer-events: none;
+}
+.studio-avatar-art > .studio-special-head {
+  clip-path: inset(0 0 56.9% 0);
+  mask-image:
+    linear-gradient(to bottom, #000 41.4365%, transparent 42.058%),
+    linear-gradient(to right, #000 45.12%, transparent 47.4217% 52.2099%, #000 54.6961%),
+    linear-gradient(to bottom, #000 42.2652%, transparent 43.0939%);
+  mask-composite: add, intersect, add;
+}
+.studio-neck-outline {
+  position: absolute;
+  left: 45.58%;
+  top: 41.64%;
+  width: 8.66%;
+  height: 1.52%;
+  background: #66392a;
+  clip-path: polygon(0 0, 100% 0, 100% 44%, 97% 62%, 93% 80%, 88% 100%, 12% 100%, 7% 80%, 3% 62%, 0 44%);
+  pointer-events: none;
+}
+.studio-avatar-art > [data-color="mint"] { filter: hue-rotate(-58deg); }
+.studio-avatar-art > [data-color="lavender"] { filter: hue-rotate(63deg); }

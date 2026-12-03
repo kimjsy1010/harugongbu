@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f7f4fd">
+  <meta name="color-scheme" content="light">
+  <meta http-equiv="Content-Security-Policy" content="connect-src 'none'; object-src 'none'; base-uri 'none'">
+  <title>아바타 꾸미기 연구소</title>
+  <link rel="stylesheet" href="avatar-art.css?v=1">
+  <link rel="stylesheet" href="style.css?v=1">
+  <script defer src="catalog.js"></script>
+  <script defer src="room-themes.js"></script>
+  <script defer src="room-perspective.js"></script>
+  <script defer src="room-models.js"></script>
+  <script defer src="room-data.js?v=1"></script>
+  <script defer src="room-view.js?v=1"></script>
+  <script defer src="studio.js"></script>
+  <script defer src="room-photo.js"></script>
+</head>
+<body>
+  <main class="studio">
+    <header class="masthead">
+      <span class="brand-icon" aria-hidden="true">✦</span>
+      <div class="masthead-copy">
+        <h1>아바타 꾸미기 연구소</h1>
+        <p>아바타와 미니룸을 내 마음대로 꾸며 보세요.</p>
+      </div>
+      <div class="studio-save"><p class="save-status" id="save-status" role="status">자동 저장됨</p>
+        <button type="button" class="text-button" id="retry-save" hidden>다시 저장</button></div>
+    </header>
+
+    <div class="workspace" id="workspace" data-screen="room">
+      <section class="panel preview" aria-labelledby="preview-title">
+        <header class="panel-heading">
+          <div>
+            <h2 id="preview-title">내 방</h2>
+            <p class="move-hint" id="room-move-help">
+              <span class="wheel-hint">휠로 확대·축소하고, 끌어서 옮겨요.</span>
+              <span class="touch-hint">두 손가락으로 확대·축소하고, 한 손가락으로 옮겨요.</span>
+              <span class="visually-hidden"> 키보드로 옮길 때는 방향키를 사용하세요.</span>
+            </p>
+          </div>
+          <button type="button" class="screen-switch" id="screen-switch">상점</button>
+        </header>
+        <div class="scene" id="scene" role="group" aria-label="아바타와 미니룸 미리보기">
+          <div class="scene-world" id="scene-world">
+            <button type="button" class="avatar room-object studio-avatar-art" id="avatar" data-object="avatar" aria-label="아바타 이동" aria-describedby="room-move-help" aria-keyshortcuts="ArrowUp ArrowDown ArrowLeft ArrowRight"></button>
+          </div>
+        </div>
+        <div class="preview-toolbar" id="room-toolbar">
+          <div class="scene-caption" aria-label="선택한 배경과 펫">
+            <strong id="room-label"></strong>
+            <span id="pet-label"></span>
+          </div>
+          <div class="room-actions">
+            <button type="button" class="text-button" id="take-room-photo">사진 찍기</button>
+            <button type="button" class="text-button" id="open-photo-album">사진첩</button>
+            <button type="button" class="shuffle" id="shuffle"><span aria-hidden="true">✧</span> 무작위 코디</button>
+          </div>
+        </div>
+        <div class="shop-preview-actions" id="shop-preview-actions" hidden>
+          <div class="shop-preview-item"><strong id="shop-preview-name"></strong></div>
+          <button type="button" class="text-button" id="shop-close-preview">닫기</button>
+          <button type="button" class="shop-buy" id="shop-buy"></button>
+        </div>
+      </section>
+
+      <section class="panel closet" aria-labelledby="closet-title">
+        <header class="closet-heading">
+          <h2 id="closet-title">보유 아이템</h2>
+          <button type="button" class="text-button" id="reset">꾸미기 초기화</button>
+        </header>
+        <div class="modes" id="modes" role="group" aria-label="보유 아이템 분류">
+          <button type="button" data-mode="avatar" aria-pressed="true">아바타</button>
+          <button type="button" data-mode="room" aria-pressed="false">미니룸</button>
+          <button type="button" data-mode="avatarShop" aria-pressed="false" hidden>별빛 아바타 상점</button>
+          <button type="button" data-mode="roomShop" aria-pressed="false" hidden>별빛 미니룸 상점</button>
+        </div>
+        <div class="shop-wallet" id="shop-wallet" hidden>
+          <span>보유 별</span>
+          <strong id="shop-stars"></strong>
+        </div>
+        <p class="shop-feedback" id="shop-feedback" role="status" hidden></p>
+        <div class="categories" id="categories" role="group" aria-label="아바타 아이템 분류"></div>
+        <div class="choice-heading">
+          <h3 id="choice-title">머리</h3>
+          <span id="choice-count"></span>
+        </div>
+        <p class="choice-help" id="choice-help" hidden>아이템을 선택해 방에 놓거나 치울 수 있어요.</p>
+        <div class="face-shape-control" id="face-shape-control" hidden>
+          <div class="face-shape-heading">
+            <label for="face-shape-range">얼굴형</label>
+            <output id="face-shape-value" for="face-shape-range">기본</output>
+          </div>
+          <input type="range" id="face-shape-range" min="0" max="4" step="1" value="2" aria-valuetext="기본">
+          <div class="face-shape-ends" aria-hidden="true"><span>갸름</span><span>둥근</span></div>
+        </div>
+        <div class="choices" id="choices" role="group" aria-labelledby="choice-title"></div>
+      </section>
+    </div>
+    <dialog class="photo-dialog" id="photo-dialog" aria-labelledby="photo-title">
+      <header class="panel-heading">
+        <h2 id="photo-title">내 방 사진</h2>
+        <button type="button" class="text-button" id="photo-close">닫기</button>
+      </header>
+      <p class="photo-status" id="photo-status" role="status" hidden></p>
+      <div id="photo-result" hidden>
+        <img id="photo-preview" alt="촬영한 미니룸" hidden>
+        <div class="photo-actions">
+          <button type="button" class="screen-switch" id="photo-save">사진첩에 저장</button>
+          <a class="text-button" id="photo-download" download>PNG 다운로드</a>
+          <button type="button" class="text-button" id="photo-share" hidden>기기에서 저장·공유</button>
+          <button type="button" class="text-button" id="photo-back-album">사진첩 보기</button>
+        </div>
+      </div>
+      <div class="photo-grid" id="photo-album" hidden></div>
+    </dialog>
+    <p class="visually-hidden" id="announcement" role="status"></p>
+    <noscript><p>아바타를 꾸미려면 브라우저에서 JavaScript를 켜 주세요.</p></noscript>
+  </main>
+</body>
+</html>
