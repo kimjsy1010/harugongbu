@@ -8,17 +8,33 @@
 <meta name="apple-mobile-web-app-title" content="하루공부">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" sizes="180x180" href="assets/app-icon-apple-180.png">
-<link rel="stylesheet" href="style.css?v=24">
+<link rel="stylesheet" href="style.css?v=25">
+<link rel="stylesheet" href="avatar-lab/avatar-art.css?v=1">
 </head>
 <body>
 <header class="topbar"><div class="top-inner"><button class="brand" data-action="home"><span class="brand-mark">✓</span>하루공부</button><nav class="nav" id="nav"></nav></div></header>
 <main id="app" aria-live="polite"><div class="loading">불러오는 중...</div></main>
 <dialog class="dialog" id="dialog"></dialog><div class="toast" id="toast" role="status"></div>
 <dialog class="miniroom-window" id="miniroom-window" aria-labelledby="miniroom-title">
-  <div id="miniroom-content"></div>
+  <div id="miniroom-content">
+    <header class="miniroom-window-header">
+      <div class="miniroom-window-heading"><h1 id="miniroom-title" tabindex="-1">미니룸</h1></div>
+      <div class="miniroom-window-actions">
+        <span id="miniroom-stars"></span>
+        <button class="miniroom-close" type="button" data-action="close-miniroom" aria-label="미니룸 닫기">×</button>
+      </div>
+    </header>
+    <div id="miniroom-studio"></div>
+  </div>
   <div class="toast" id="miniroom-toast" role="status"></div>
 </dialog>
 <script defer src="firebase-config.js"></script>
-<script defer src="app.js?v=36"></script>
+<script defer src="avatar-lab/catalog.js"></script>
+<script defer src="avatar-lab/room-themes.js"></script>
+<script defer src="avatar-lab/room-perspective.js"></script>
+<script defer src="avatar-lab/room-models.js"></script>
+<script defer src="avatar-lab/room-data.js?v=1"></script>
+<script defer src="avatar-lab/room-view.js?v=1"></script>
+<script defer src="app.js?v=37"></script>
 </body>
 </html>

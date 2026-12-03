@@ -58,84 +58,35 @@
 .week-panel .legend{line-height:1.5}
 @media(max-width:700px){.daily-panel{padding:16px}.daily-panel .daily-task{padding:12px}}
 
-/* The wall, baseboard and wood floor sit behind the transparent base sprite. */
-.portrait.miniroom {
+.portrait.room-summary {
+  display: block;
   position: relative;
+  aspect-ratio: 1000 / 620;
+  height: auto;
   isolation: isolate;
   border: 1px solid #e6ddd7;
-  background:
-    linear-gradient(to bottom, transparent 72%, #fbf8f2 72% 74%, #c7ae93 74% 75%, transparent 75%),
-    repeating-linear-gradient(to right, #d3b596 0 2px, transparent 2px 74px) bottom / 100% 25% no-repeat,
-    linear-gradient(to bottom, transparent 74%, #e4ccb2 75%, #efdbc4 100%),
-    repeating-linear-gradient(to right, #e9eeec 0 13px, #e5ebe8 13px 15px);
+  background: #dcead6;
 }
-.miniroom[data-room-background="default"]::before {
-  content: "";
-  position: absolute;
-  bottom: 6%;
-  z-index: 1;
-  width: 54%;
-  height: 10%;
-  border-radius: 50%;
-  background: #c9d6d1;
-  border: 3px double #f2f2e2;
-}
-.portrait.miniroom .room-backdrop {
+.room-summary-world, .room-summary .room-projection-art {
   position: absolute;
   inset: 0;
-  object-fit: cover;
-  object-position: 38% 74%;
+  display: block;
+  width: 100%;
+  height: 100%;
 }
-.miniroom:not([data-room-background="default"]):has(.avatar-layers)::before {
+.room-summary .room-summary-prop,
+.room-summary .room-summary-avatar { position: absolute; }
+.room-summary-avatar::before {
   content: "";
   position: absolute;
-  z-index: 1;
-  bottom: 8%;
-  width: min(25%, 132px);
-  height: 5%;
-  background: radial-gradient(ellipse, #5c402e5c, transparent 72%);
+  left: 50%;
+  top: 97.2%;
+  width: 42%;
+  height: 7%;
+  background: radial-gradient(ellipse, #3d2a2866, transparent 72%);
+  transform: translate(-50%, -50%);
 }
-.room-pet {
-  position: absolute;
-  z-index: 2;
-  bottom: 8.5%;
-  left: min(79%, calc(50% + clamp(59px, var(--room-pet-offset, 22.5%), 120px)));
-  width: min(25%, 138px);
-  height: 26%;
-  transform: translateX(-50%);
-  pointer-events: none;
-}
-.room-pet::before {
-  content: "";
-  position: absolute;
-  inset: auto 8% -3%;
-  height: 15%;
-  background: radial-gradient(ellipse, #5c402e66, transparent 72%);
-}
-.portrait.miniroom .room-pet > img {
-  position: relative;
-  object-position: center bottom;
-  transform-origin: center bottom;
-}
-.miniroom-scene .room-pet > img {
-  animation: room-pet-breathe 4.6s ease-in-out infinite;
-}
-@keyframes room-pet-breathe {
-  0%, 100% { transform: scale(1); }
-  50% { transform: scale(1.015, 1.035); }
-}
-@media (prefers-reduced-motion: reduce) {
-  .miniroom-scene .room-pet > img { animation: none; }
-}
-.room-character {
-  display: grid;
-  grid-template: minmax(0,1fr) / minmax(0,1fr);
-  z-index: 3;
-  position: relative;
-  width: 84%;
-  height: 84%;
-}
-.room-character.room-photo { width: 68%; height: 70%; }
+
 .profile-choices { border: 0; padding: 0; margin: 14px 0; min-width: 0; }
 .profile-choices legend { font-size: 14px; font-weight: 750; margin-bottom: 8px; }
 .profile-choices > div { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%, 80px),1fr)); gap: 5px; }
@@ -161,21 +112,6 @@
 .profile-option input:checked + span { background: var(--blue-pale); border-color: var(--blue); color: var(--blue); }
 .profile-option input:focus-visible + span { outline: 3px solid #a1b2ff; }
 .portrait, .profile-preview, .profile-thumb, .avatar { grid-template: minmax(0,1fr) / minmax(0,1fr); }
-.avatar-layers {
-  display: grid;
-  grid-template: minmax(0,1fr) / minmax(0,1fr);
-  width: 100%;
-  height: 100%;
-  pointer-events: none;
-}
-.avatar-layers img {
-  grid-area: 1 / 1;
-  width: 100%;
-  height: 100%;
-  display: block;
-  object-fit: contain;
-}
-
 .room-heading .avatar { width: 76px; height: 82px; border-radius: 18px; }
 .room-title { min-width: 0; overflow-wrap: anywhere; }
 .room-actions { display: flex; align-items: center; justify-content: flex-end; gap: 8px; flex-wrap: wrap; margin-inline-start: auto; }
@@ -201,8 +137,6 @@
 .room-actions .star-balance, .miniroom-window-actions .star-balance { padding: 9px 12px; }
 .room-actions .star-balance-icon, .miniroom-window-actions .star-balance-icon { font-size: 23px; }
 .room-actions .star-balance strong, .miniroom-window-actions .star-balance strong { font-size: 26px; }
-[data-avatar-item="mint"] { filter: hue-rotate(-58deg); }
-[data-avatar-item="lavender"] { filter: hue-rotate(63deg); }
 
 .study-room-top {
   display: grid;
@@ -210,7 +144,7 @@
   align-items: start;
   gap: 16px;
 }
-.study-miniroom .portrait { height: clamp(195px, 24vw, 266px); margin: 0; }
+.study-miniroom .portrait { margin: 0; }
 
 .miniroom-enter {
   display: inline-flex;
@@ -233,13 +167,13 @@
 body:has(.miniroom-window[open]) { overflow: hidden; }
 .miniroom-window {
   box-sizing: border-box;
-  width: min(1080px, calc(100% - 36px));
+  width: min(1100px, calc(100% - 36px));
+  height: min(960px, calc(100dvh - 36px));
   max-width: none;
   max-height: calc(100dvh - 36px);
   margin: auto;
   padding: 0;
-  overflow: auto;
-  overscroll-behavior: contain;
+  overflow: hidden;
   border: 1px solid #e1d9d1;
   border-radius: 22px;
   background: #f8f7f4;
@@ -251,9 +185,6 @@ body:has(.miniroom-window[open]) { overflow: hidden; }
   backdrop-filter: blur(2px);
 }
 .miniroom-window-header {
-  position: sticky;
-  z-index: 7;
-  top: 0;
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
@@ -277,7 +208,7 @@ body:has(.miniroom-window[open]) { overflow: hidden; }
 }
 .miniroom-window-heading h1:focus { outline: none; }
 .miniroom-window-actions { display: flex; align-items: center; gap: 8px; }
-.miniroom-back, .miniroom-close {
+.miniroom-close {
   display: inline-grid;
   place-items: center;
   min-height: 42px;
@@ -289,297 +220,20 @@ body:has(.miniroom-window[open]) { overflow: hidden; }
   font-weight: 750;
   white-space: nowrap;
 }
-.miniroom-back { font-size: 13px; }
 .miniroom-close { width: 42px; padding: 0; font-size: 26px; line-height: 1; }
-.miniroom-back:hover, .miniroom-close:hover { background: #f0ebe3; }
-.miniroom-window-body { padding: 14px 16px 16px; }
-.miniroom-feature { display: grid; gap: 12px; }
-.miniroom-scene > .portrait {
-  height: clamp(315px, 58dvh, 540px);
-  margin: 0;
-  border-radius: 16px;
-}
-.miniroom-scene .room-character { width: 74%; }
-.miniroom-scene .miniroom[data-room-background="default"]::before { width: min(56%, 350px); }
-.miniroom-menu {
+.miniroom-close:hover { background: #f0ebe3; }
+#miniroom-content {
   display: grid;
-  gap: 6px;
-  padding: 10px;
-  border: 1px solid #e9e1d8;
-  border-radius: 14px;
-  background: #fffdf9;
-}
-.miniroom-menu-row {
-  display: grid;
-  grid-template-columns: 4.4rem repeat(2, minmax(0, 1fr));
-  align-items: center;
-  gap: 8px;
-}
-.miniroom-menu-row h2 {
-  padding-inline-start: 5px;
-  color: #605a57;
-  font-size: 14px;
-}
-.miniroom-menu-button {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 7px;
-  min-height: 47px;
-  padding: 8px;
-  border: 1px solid #dfe5ef;
-  border-radius: 10px;
-  background: #f4f7ff;
-  color: #354970;
-  font-size: 14px;
-  font-weight: 750;
-  line-height: 1.25;
-}
-.miniroom-menu-button:hover { background: #e9efff; }
-.miniroom-menu-button[data-type$="-shop"] {
-  border-color: #f0dfb8;
-  background: #fffaec;
-  color: #78521f;
-}
-.miniroom-menu-button[data-type$="-shop"]:hover { background: #fff1cc; }
-.game-workbench {
-  display: grid;
-  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
-  gap: 16px;
-  align-items: start;
-}
-.game-stage, .game-panel {
-  min-width: 0;
-  padding: 16px;
-  border: 1px solid #dee5eb;
-  border-radius: 19px;
-  background: white;
-  box-shadow: var(--shadow);
-}
-.game-stage-caption {
-  position: absolute;
-  z-index: 5;
-  top: 12px;
-  left: 12px;
-  padding: 6px 10px;
-  border: 1px solid #ffffffb3;
-  border-radius: 9px;
-  background: #fffffff0;
-  color: #344760;
-}
-.game-stage-caption h2 { font-size: 13px; }
-.wardrobe-stage, .avatar-shop-workbench .wardrobe-figure {
-  background:
-    radial-gradient(ellipse 32% 5% at 50% 93%, #b9a9d0 0 97%, transparent 100%),
-    radial-gradient(ellipse at 50% 30%, #fcf9ff 5%, #eee8fa 56%, #dfd5f0 100%);
-}
-.wardrobe-stage, .room-stage { position: relative; }
-.wardrobe-stage { display: grid; place-items: center; }
-.wardrobe-figure {
-  display: grid;
-  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
-  width: min(100%, 315px);
-  height: clamp(100px, 46dvh, 330px);
-  margin-inline: auto;
-}
-.room-stage { padding: 0; overflow: hidden; }
-.room-stage-preview { position: relative; }
-.room-stage-preview > .miniroom {
-  height: auto;
-  aspect-ratio: 1.35;
-  margin: 0;
-  border: 0;
-  border-radius: 0;
-}
-.game-panel h2 { font-size: 17px; }
-.game-filters {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 5px;
-  padding: 4px;
-  margin: 12px 0;
-  border-radius: 11px;
-  background: #f0f3f8;
-}
-.game-filter {
-  flex: 1 0 auto;
-  min-height: 38px;
-  padding: 6px 10px;
-  border: 1px solid transparent;
-  border-radius: 8px;
-  color: #4d5c72;
-  font-size: 14px;
-  font-weight: 720;
-}
-.game-filter[aria-pressed="true"] {
-  border-color: #dbe3f1;
-  background: #fff;
-  color: #3151a3;
-  box-shadow: 0 1px 3px #2d477c12;
-}
-.game-filters.avatar-filters {
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-}
-.avatar-filters .game-filter { padding-inline: 2px; white-space: nowrap; }
-.game-items { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
-.avatar-style-group + .avatar-style-group { margin-top: 14px; }
-.avatar-style-group h3 { margin-bottom: 7px; color: #4d5c72; font-size: 14px; }
-.game-item {
-  display: grid;
-  grid-template-rows: auto 1fr;
-  min-width: 0;
-  padding: 6px;
-  border: 2px solid #e4e8ef;
-  border-radius: 13px;
-  background: #fff;
-  text-align: left;
-}
-.game-item:hover:not(:disabled) { border-color: #aab9e1; }
-.game-item[aria-pressed="true"] { border-color: #4b65b6; background: #f4f6ff; }
-.game-item-art {
-  display: block;
-  position: relative;
-  height: auto;
-  aspect-ratio: 1.5;
-  overflow: hidden;
-  border-radius: 8px;
-  background: #f3f1f7;
-}
-.game-item-art > img {
-  position: absolute;
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-}
-.avatar-item-art > img {
-  inset: 50% auto auto 50%;
-  max-width: none;
-  height: auto;
-}
-.game-item-art.sprite-hair > img { width: 102%; transform: translate(-50%, -24.6%); }
-.game-item-art.sprite-hair > img[data-avatar-item="brown-short"] { width: 126%; transform: translate(-50%, -18.9%); }
-.game-item-art.sprite-hair > img[data-avatar-item="pigtails"] { width: 96%; transform: translate(-50%, -20.3%); }
-.game-item-art.sprite-hair > img[data-avatar-item="bun"] { width: 118%; transform: translate(-50%, -16.5%); }
-.game-item-art.sprite-hair > img[data-avatar-item="sport"] { width: 119%; transform: translate(-50%, -18.9%); }
-.game-item-art.sprite-hair > img[data-avatar-item="curly"] { width: 120%; transform: translate(-50%, -18.4%); }
-.game-item-art.sprite-hair > img[data-avatar-item="long-straight"] { width: 84%; transform: translate(-50%, -29.5%); }
-.game-item-art.sprite-hair > img[data-avatar-item="side-ponytail"] { width: 96%; transform: translate(-55.2%, -26.5%); }
-.game-item-art.sprite-hair > img[data-avatar-item="braided-pigtails"] { width: 94%; transform: translate(-50%, -26.9%); }
-.game-item-art.sprite-hair > img[data-avatar-item="black-middle-part"] { width: 119%; transform: translate(-50%, -18.9%); }
-.game-item-art.sprite-hair > img[data-avatar-item="chestnut-quiff"] { width: 116%; transform: translate(-50%, -18.3%); }
-.game-item-art.sprite-hair > img[data-avatar-item="light-brown-fringe"] { width: 116%; transform: translate(-50%, -18.9%); }
-.game-item-art.sprite-face > img { width: 238%; transform: translate(-50%, -30.5%); }
-.game-item-art.sprite-top > img { width: 175%; transform: translate(-50%, -56.25%); }
-.game-item-art.sprite-bottom > img { width: 215%; transform: translate(-50%, -71.7%); }
-.game-item-art.sprite-bottom > img:is(
-  [data-avatar-item="navy-pleated-skirt"], [data-avatar-item="rose-button-skirt"], [data-avatar-item="sage-wrap-skort"]
-) { width: 194%; transform: translate(-50%, -72.2%); }
-.game-item-art.sprite-bottom > img:is(
-  [data-avatar-item="sky-bow-culottes"], [data-avatar-item="forest-check-crops"]
-) { width: 205%; transform: translate(-50%, -73.8%); }
-.game-item-art.sprite-bottom > img:is(
-  [data-avatar-item="navy-joggers"], [data-avatar-item="charcoal-pleated-slacks"], [data-avatar-item="brick-track-pants"]
-) { width: 200%; transform: translate(-50%, -75.6%); }
-.game-item-art.sprite-shoes > img { width: 230%; transform: translate(-50%, -90.65%); }
-.room-item-art > .miniroom { height: 100%; margin: 0; border: 0; border-radius: 0; }
-.game-item-label {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 3px;
-  padding: 7px 3px 3px;
-  font-size: 13px;
-  line-height: 1.35;
-  overflow-wrap: anywhere;
-}
-.game-item-label small { color: #4d618c; font-weight: 700; }
-.game-shop .game-item-label small { color: #835616; }
-.game-footer {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 8px;
-  border-top: 1px solid #e9edf3;
-  padding-top: 12px;
-  margin-top: 12px;
-}
-.game-footer .btn, .shop-detail .btn { min-height: 43px; }
-.game-hint { font-size: 13px; line-height: 1.5; color: var(--muted); }
-.game-footer .game-hint { flex: 1 0 100%; }
-.game-empty {
-  display: grid;
-  place-items: center;
-  min-height: 100px;
-  padding: 16px;
-  border-radius: 12px;
-  background: #f6f8fb;
-  color: #516174;
-  text-align: center;
-  font-size: 14px;
-}
-.shop-workbench { grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr); }
-.shop-stage > .room-item-art { max-width: 260px; margin-inline: auto; }
-.shop-stage .room-stage-preview > .miniroom { border-radius: 12px; }
-.shop-detail {
-  display: grid;
-  justify-items: start;
-  gap: 9px;
-  margin: 7px -2px -2px;
-  padding: 13px;
-  border: 1px solid #e7ddce;
-  border-radius: 12px;
-  background: #fffaf0;
-}
-.shop-detail h2 { font-size: 17px; }
-.miniroom-window.item-list-window {
-  height: min(780px, calc(100dvh - 36px));
-  overflow: hidden;
-}
-.item-list-window #miniroom-content {
-  display: grid;
-  height: 100%;
   grid-template-rows: auto minmax(0, 1fr);
-}
-.item-list-window .miniroom-window-body { min-height: 0; }
-.item-list-workbench {
   height: 100%;
-  grid-template-rows: minmax(0, 1fr);
-  align-items: stretch;
 }
-.item-list-workbench .game-panel {
-  display: grid;
-  grid-template-rows: auto auto minmax(0, 1fr);
-  min-height: 0;
-  padding-bottom: 10px;
-}
-.wardrobe-workbench .game-panel,
-.room-editor-workbench .game-panel { grid-template-rows: auto auto minmax(0, 1fr) auto; }
-.game-item-list {
-  min-height: 0;
-  overflow-y: auto;
-  overscroll-behavior-y: contain;
-  scrollbar-gutter: stable;
-  padding: 5px;
-}
-.game-item-list:focus-visible { outline: 2px solid #687ec7; outline-offset: -2px; }
-.item-list-workbench .game-stage {
-  align-self: start;
-  max-height: 100%;
-}
-.shop-workbench.item-list-workbench .shop-stage {
-  display: grid;
-  overflow-y: auto;
-  gap: 10px;
-}
-.avatar-shop-workbench .wardrobe-figure {
+#miniroom-studio { min-height: 0; background: #f7f4fd; }
+#miniroom-studio > iframe {
+  display: block;
   width: 100%;
-  height: clamp(100px, 37dvh, 280px);
-  border-radius: 11px;
+  height: 100%;
+  border: 0;
 }
-.avatar-shop-workbench .shop-detail { min-width: 0; margin: 0; }
-.avatar-shop-workbench .shop-detail .btn { max-width: 100%; white-space: normal; }
 .miniroom-window button:focus-visible, .miniroom-enter:focus-visible {
   outline: 3px solid #687ec7;
   outline-offset: 2px;
@@ -600,54 +254,10 @@ body:has(.miniroom-window[open]) { overflow: hidden; }
     border-radius: 0;
   }
   .miniroom-window-header { min-height: 56px; padding: 8px 10px; }
-  .miniroom-window-body { padding: 10px; }
   .miniroom-window-actions { gap: 5px; }
   .miniroom-window-actions .star-balance { padding: 7px 8px; }
   .miniroom-window-actions .star-balance strong { font-size: 21px; }
   .miniroom-window-actions .star-balance-icon { font-size: 18px; }
-  .miniroom-scene > .portrait { height: clamp(290px, 53dvh, 450px); }
-  .miniroom-scene .room-pet {
-    --room-pet-offset: 25%;
-  }
-  .miniroom-menu-row { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px; }
-  .miniroom-menu-row h2 { grid-column: 1 / -1; padding: 2px 0; font-size: 13px; }
-  .miniroom-menu-button { padding-inline: 4px; font-size: 13px; }
-  .game-workbench, .shop-workbench { grid-template-columns: minmax(0, 1fr); gap: 12px; }
-  .miniroom-window.item-list-window { height: 100dvh; }
-  .item-list-window .miniroom-window-body { padding-bottom: max(10px, env(safe-area-inset-bottom)); }
-  .item-list-workbench { grid-template-rows: auto minmax(0, 1fr); gap: 8px; }
-  .item-list-workbench .game-stage { grid-row: 1; }
-  .item-list-workbench .game-panel { padding: 10px 8px 6px; }
-  .item-list-workbench .game-filters { margin: 6px 0 4px; }
-  .wardrobe-workbench .game-footer { margin-top: 6px; padding-top: 6px; }
-  .room-stage-preview > .miniroom { aspect-ratio: 1.55; }
-  .room-editor-workbench .room-stage-preview > .miniroom { max-height: 34dvh; }
-  .game-stage, .game-panel { border-radius: 15px; }
-}
-@media (max-width: 650px), (max-height: 450px) {
-  .wardrobe-stage { padding: 8px; }
-  .avatar-shop-workbench .shop-stage {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr);
-    align-items: center;
-    gap: 8px;
-    padding: 8px;
-  }
-  .item-list-workbench .wardrobe-figure { height: clamp(74px, 18dvh, 150px); }
-  .avatar-shop-workbench .shop-detail { gap: 5px; padding: 8px; }
-  .avatar-shop-workbench .shop-detail h2 { font-size: 15px; }
-  .avatar-shop-workbench .shop-detail .btn { padding: 7px 9px; }
-  .avatar-shop-workbench .shop-stage .game-empty { min-height: 0; padding: 10px; }
-  .room-shop-workbench .shop-stage {
-    grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
-    align-items: center;
-    gap: 8px;
-    padding: 8px;
-  }
-  .room-shop-workbench .room-stage-preview > .miniroom { max-height: 30dvh; }
-  .room-shop-workbench .shop-detail { min-width: 0; gap: 5px; margin: 0; padding: 8px; }
-  .room-shop-workbench .shop-detail h2 { font-size: 15px; }
-  .room-shop-workbench .shop-detail .btn { max-width: 100%; padding: 7px 9px; white-space: normal; }
-  .room-shop-workbench .shop-stage .game-empty { min-height: 0; padding: 8px; }
 }
 @media (max-width: 520px) {
   .room-heading .avatar { width: 52px; height: 58px; }

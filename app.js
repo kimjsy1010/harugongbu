@@ -4,7 +4,11 @@ const firebaseConfig = window.haruFirebaseConfig || {};
 const VERSION='13.4.0';
 const app=document.querySelector('#app'),nav=document.querySelector('#nav'),dialog=document.querySelector('#dialog');
 const miniroomWindow = document.querySelector('#miniroom-window');
-const miniroomContent = miniroomWindow.querySelector('#miniroom-content');
+const miniroomTitle = miniroomWindow.querySelector('#miniroom-title');
+const miniroomStars = miniroomWindow.querySelector('#miniroom-stars');
+const miniroomStudio = miniroomWindow.querySelector('#miniroom-studio');
+const roomThumbnails = new Map();
+let activeRoom = null;
 const KEY='harugongbu-demo-v1';
 const DAYS=['월','화','수','목','금','토','일'];
 const PHOTO_MAX=200000;
@@ -12,8 +16,7 @@ const STARS_PER_TASK=1;
 const DAILY_BONUS_STARS=5;
 const WEEKLY_BONUS_STARS=20;
 const pendingChecks=new Set();
-const pendingPurchases=new Set();
-const state={mode:null,view:'login',children:[],tasks:[],checks:{},childId:null,date:dateKey(new Date()),month:dateKey(new Date()).slice(0,7),game:null};
+const state={mode:null,view:'login',children:[],tasks:[],checks:{},childId:null,date:dateKey(new Date()),month:dateKey(new Date()).slice(0,7)};
 let fb=null,user=null,unsubs=[],toastTimer,authReady=false;
 const configured=Boolean(firebaseConfig.apiKey&&firebaseConfig.projectId&&firebaseConfig.appId&&firebaseConfig.authDomain);
 function dateKey(d){return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;}
@@ -67,7 +70,7 @@ function mutateDemo(change) {
 }
 function startDemo(){if(state.mode==='cloud')return;unsubscribe();Object.assign(state,loadDemo(),{mode:'demo',view:'home',childId:null});render();}
 function unsubscribe(){unsubs.forEach(fn=>fn());unsubs=[];}
-function clearData(){state.children=[];state.tasks=[];state.checks={};state.childId=null;state.game=null;}
+function clearData(){state.children=[];state.tasks=[];state.checks={};state.childId=null;roomThumbnails.clear();}
 function cloudPath(collection,id){return fb.doc(fb.db,'users',user.uid,collection,id);}
 async function initFirebase(){if(!configured){authReady=true;render();return;}try{const [a,b,c]=await Promise.all(['app','auth','firestore'].map(s=>import(`https://www.gstatic.com/firebasejs/${VERSION}/firebase-${s}.js`)));const fapp=a.initializeApp(firebaseConfig);fb={...b,...c,auth:b.getAuth(fapp),db:c.getFirestore(fapp)};b.onAuthStateChanged(fb.auth,async u=>{authReady=true;if(!u){if(state.mode==='cloud'){unsubscribe();clearData();state.mode=null;state.view='login';}user=null;render();return;}unsubscribe();user=u;clearData();state.mode='cloud';state.view='loading';render();const seen=new Set();const ready=col=>{seen.add(col);if(seen.size===3&&state.view==='loading'){state.view='home';}render();};const onError=err=>{console.error(err);notify('데이터를 불러오지 못했어요. Firestore 설정을 확인하세요.');if(state.view==='loading'){state.view='home';render();}};for(const col of ['children','tasks','checks']){const ref=c.collection(fb.db,'users',u.uid,col);unsubs.push(c.onSnapshot(ref,snap=>{if(user?.uid!==u.uid)return;const data=snap.docs.map(d=>({...d.data(),id:d.id}));state[col]=col==='checks'?Object.fromEntries(data.map(x=>[x.id,x])):data;ready(col);},onError));}});}catch(err){console.error(err);authReady=true;notify('Firebase 연결에 실패했습니다. 설정을 확인하세요.');render();}}
 async function googleLogin(){if(!fb){notify('Firebase 웹 앱 설정이 필요합니다.');return;}try{await fb.signInWithPopup(fb.auth,new fb.GoogleAuthProvider());}catch(err){console.error(err);notify('Google 로그인 실패: '+(err.code||'설정을 확인하세요.'));}}
@@ -265,6 +268,12 @@ function showStarChange(taskId, date, { delta, taskDelta, dailyBonusDelta, weekl
   else notify(stars < 0 ? '사용한 별은 다음에 모을 때 차감돼요.' : `완료를 취소해 별 ${Math.abs(delta)}개가 줄었어요.`);
 }
 function render() {
+  renderPage();
+  renderRoomThumbnails();
+  refreshMiniroom();
+}
+
+function renderPage() {
   nav.innerHTML = state.mode ? `<span class="mode">${state.mode === 'demo' ? '데모 모드' : 'Google 연결'}</span>
     <button data-action="home">홈</button><button data-action="admin">부모 관리</button><button data-action="logout">로그아웃</button>` : '';
   const child = selectedChild();
@@ -281,10 +290,7 @@ function render() {
     return renderHome();
   }
   if (state.view === 'plans') return renderPlans();
-  if (state.view === 'child') {
-    renderChild();
-    if (miniroomWindow.open) renderGameView();
-  }
+  if (state.view === 'child') renderChild();
 }
 function renderLogin(){app.innerHTML=`<div class="login"><section class="login-card"><span class="brand-mark">✓</span><h1>하루공부</h1><p>오늘 할 공부를 한눈에 보고<br>하나씩 체크하며 성장해요.</p><button class="btn" data-action="google" ${!configured||!authReady||!fb?'disabled':''}><span class="google">G</span>Google로 시작하기</button><button class="btn primary" data-action="demo">데모로 체험하기</button><p class="fine">${configured?'데모 데이터는 이 브라우저에만 저장됩니다.':'Firebase 설정 전에는 데모로 체험할 수 있어요.<br>데모 데이터는 이 브라우저에만 저장됩니다.'}</p></section></div>`;}
 function renderHome(){const date=today();app.innerHTML=`<div class="wrap"><div class="intro"><small>${parse(date).getFullYear()}년 ${dateLabel(date)}</small><h1>누구의 공부를 시작할까요?</h1><p>나의 공부방을 선택하고 오늘 할 일을 확인해요.</p></div><div class="children">${state.children.map(c=>{let n=count(c.id,[date]);return `<button class="child-card" data-action="child" data-id="${e(c.id)}">${profileImage(c, 'portrait')}<div class="card-profile"><h2>${e(c.name)}</h2>${starBadge(c)}</div><p class="muted">${e(c.grade||'나의 공부방')}</p><div class="row"><strong>오늘의 공부</strong><strong>${n.complete}/${n.total}</strong></div>${bar(n.pct)}<div class="card-bottom"><span>${n.total?n.pct+'% 달성':'오늘 계획 없음'}</span><span>공부방 열기 →</span></div></button>`;}).join('')||'<div class="empty">아직 등록된 아동이 없어요.<br><button class="btn primary" data-action="admin">아동 등록하기</button></div>'}</div></div>`;}
@@ -344,171 +350,7 @@ function renderChild(){
 function renderAdmin(){app.innerHTML=`<div class="wrap"><button class="back" data-action="home">← 홈으로</button><div class="intro"><h1>부모 관리자</h1><p>아이를 등록하고, 반복하거나 특정 날짜에 할 공부를 설정해요.</p></div><section class="panel"><div class="panel-head"><h2>등록된 아동</h2><button class="btn primary" data-action="add-child">+ 아동 추가</button></div>${state.children.map(c=>`<div class="admin-card"><div class="admin-child">${profileImage(c, 'avatar')}<div><h3>${e(c.name)}</h3><small>${e(c.grade||'학년 미설정')}</small></div></div><div class="actions"><button class="btn tiny ghost" data-action="plans" data-id="${e(c.id)}">학습 계획 관리</button><button class="btn tiny" data-action="edit-child" data-id="${e(c.id)}">정보 수정</button><button class="btn tiny danger" data-action="delete-child" data-id="${e(c.id)}">삭제</button></div></div>`).join('')||'<div class="empty">등록된 아동이 없습니다.</div>'}</section></div>`;}
 function renderPlans(){let c=selectedChild(),repeat=state.tasks.filter(t=>t.childId===c.id&&t.type==='repeat').sort(sortTasks),once=state.tasks.filter(t=>t.childId===c.id&&t.type==='once').sort((a,b)=>a.date.localeCompare(b.date));app.innerHTML=`<div class="wrap"><button class="back" data-action="admin">← 부모 관리자</button><div class="child-heading">${profileImage(c, 'avatar')}<div><h1>${e(c.name)}의 학습 계획</h1><p>반복 과제와 일회성 과제를 관리해요.</p></div></div><div class="notice">과제를 수정하면 과거 달력에도 변경된 계획이 반영될 수 있습니다. 완료 기록은 과제 ID에 연결되어 저장됩니다.</div><section class="panel"><div class="panel-head"><h2>요일별 반복 과제</h2><button class="btn primary" data-action="add-task" data-type="repeat">+ 과제 추가</button></div>${repeat.length?`<div class="table-scroll"><table class="plan-table"><thead><tr><th>학습 과제</th>${DAYS.map(d=>`<th>${d}</th>`).join('')}<th>관리</th></tr></thead><tbody>${repeat.map(t=>`<tr><td><span class="subject">${e(t.subject)}</span><strong>${e(t.title)}</strong><div><small>${e(t.start)} ~ ${e(t.end||'계속')}</small></div></td>${DAYS.map((_,i)=>`<td>${t.days.includes(i)?'<span class="plan-mark">●</span>':'–'}</td>`).join('')}<td><div class="actions"><button class="btn tiny" data-action="edit-task" data-id="${e(t.id)}">수정</button><button class="btn tiny danger" data-action="delete-task" data-id="${e(t.id)}">삭제</button></div></td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">반복 과제가 없습니다.</div>'}</section><section class="panel"><div class="panel-head"><h2>특정 날짜 과제</h2><button class="btn primary" data-action="add-task" data-type="once">+ 과제 추가</button></div>${once.map(t=>`<div class="one-time"><div><small>${e(t.date)} · ${e(t.subject)}</small><h3>${e(t.title)}</h3></div><div class="actions"><button class="btn tiny" data-action="edit-task" data-id="${e(t.id)}">수정</button><button class="btn tiny danger" data-action="delete-task" data-id="${e(t.id)}">삭제</button></div></div>`).join('')||'<div class="empty">특정 날짜에 등록한 과제가 없습니다.</div>'}</section></div>`;}
 function validPhoto(value){return typeof value==='string'&&value.length<=PHOTO_MAX&&/^data:image\/(webp|jpeg|png);base64,[A-Za-z0-9+/=]+$/.test(value);}
-const avatarRoot = 'assets/avatar/';
-const avatarParts = {
-  hair: {
-    label: '머리', field: 'avatarHair', items: [
-      { id: 'brown-bob', label: '갈색 단발', image: 'hair/머리_갈색단발_앞.png', backImage: 'hair/머리_갈색단발_뒤.png', group: 'girl', price: 0 },
-      { id: 'pigtails', label: '양갈래', image: 'hair/머리_양갈래.png', group: 'girl', price: 30 },
-      { id: 'bun', label: '올림머리', image: 'hair/머리_올림머리.png', group: 'girl', price: 30 },
-      { id: 'long-straight', label: '긴 생머리', image: 'hair/머리_긴생머리_앞.png', backImage: 'hair/머리_긴생머리_뒤.png', group: 'girl', price: 35 },
-      { id: 'side-ponytail', label: '옆 포니테일', image: 'hair/머리_옆포니테일_앞.png', backImage: 'hair/머리_옆포니테일_뒤.png', group: 'girl', price: 35 },
-      { id: 'braided-pigtails', label: '땋은 양갈래', image: 'hair/머리_땋은양갈래_앞.png', backImage: 'hair/머리_땋은양갈래_뒤.png', group: 'girl', price: 35 },
-      { id: 'brown-short', label: '갈색 짧은 머리', image: 'hair/머리_갈색짧은머리.png', group: 'boy', price: 0 },
-      { id: 'sport', label: '스포츠 머리', image: 'hair/머리_스포츠.png?v=6', group: 'boy', price: 30 },
-      { id: 'curly', label: '갈색 곱슬머리', image: 'hair/머리_갈색곱슬머리.png', group: 'boy', price: 30 },
-      { id: 'black-middle-part', label: '검은 가르마', image: 'hair/머리_검은가르마.png', group: 'boy', price: 35 },
-      { id: 'chestnut-quiff', label: '밤색 올린 머리', image: 'hair/머리_밤색올린머리.png?v=6', group: 'boy', price: 35 },
-      { id: 'light-brown-fringe', label: '연갈색 내린 머리', image: 'hair/머리_연갈색내린머리.png', group: 'boy', price: 35 }
-    ]
-  },
-  face: {
-    label: '얼굴', field: 'avatarFace', items: [
-      { id: 'smile', label: '기본 미소', image: 'face/얼굴_기본미소.png' },
-      { id: 'wink', label: '윙크', image: 'face/얼굴_윙크.png' },
-      { id: 'big-laugh', label: '활짝 웃음', image: 'face/얼굴_활짝웃음.png', price: 35 },
-      { id: 'surprised', label: '깜짝 놀람', image: 'face/얼굴_깜짝놀람.png', price: 35 },
-      { id: 'pout', label: '뾰로통', image: 'face/얼굴_뾰로통.png', price: 35 },
-      { id: 'sleepy', label: '졸린 표정', image: 'face/얼굴_졸린표정.png', price: 35 },
-      { id: 'round-button-smile', label: '부드럽고 밝은 인상', image: 'face/얼굴_동그란눈미소.png?v=2', price: 35 },
-      { id: 'calm-almond', label: '또렷하고 단정한 인상', image: 'face/얼굴_차분한아몬드눈.png?v=2', price: 35 },
-      { id: 'shy-downturned', label: '수줍은 미소', image: 'face/얼굴_수줍은처진눈.png?v=2', price: 35 },
-      { id: 'mischievous-upturned', label: '장난기 있는 미소', image: 'face/얼굴_장난기올라간눈.png?v=2', price: 35 },
-      { id: 'curious-folded-lids', label: '호기심 어린 눈매', image: 'face/얼굴_쌍꺼풀호기심.png?v=2', price: 35 },
-      { id: 'freckled-grin', label: '반달 눈웃음', image: 'face/얼굴_주근깨활짝웃음.png?v=2', price: 35 }
-    ]
-  },
-  top: {
-    label: '상의', field: 'avatarTop', items: [
-      { id: 'pink', label: '분홍 반팔', image: 'tops/상의_분홍반팔티셔츠.png', group: 'girl' },
-      { id: 'blue', label: '하늘색 반팔', image: 'tops/상의_하늘색반팔티셔츠.png', group: 'boy' },
-      { id: 'ribbon-blouse', label: '리본 블라우스', image: 'tops/상의_리본블라우스.png', group: 'girl', price: 35 },
-      { id: 'coral-cardigan', label: '코랄 반팔 가디건', image: 'tops/상의_코랄반팔가디건.png', group: 'girl', price: 35 },
-      { id: 'teal-polo', label: '청록 폴로 셔츠', image: 'tops/상의_청록폴로셔츠.png', group: 'boy', price: 35 },
-      { id: 'mustard-varsity', label: '머스터드 야구 재킷', image: 'tops/상의_머스터드야구재킷.png', group: 'boy', price: 35 },
-      { id: 'mint', label: '민트색 반팔', image: 'tops/상의_하늘색반팔티셔츠.png', group: 'shared', price: 30 },
-      { id: 'lavender', label: '연보라색 반팔', image: 'tops/상의_하늘색반팔티셔츠.png', group: 'shared', price: 35 },
-      { id: 'olive-safari-shirt', label: '올리브 사파리 셔츠', image: 'tops/상의_올리브사파리셔츠.png', group: 'boy', price: 30 },
-      { id: 'navy-zip-hoodie', label: '남색 후드 집업', image: 'tops/상의_남색후드집업.png', group: 'boy', price: 40 },
-      { id: 'burgundy-rugby-shirt', label: '버건디 럭비 셔츠', image: 'tops/상의_버건디럭비셔츠.png', group: 'boy', price: 35 },
-      { id: 'denim-layered-vest', label: '데님 레이어드 조끼', image: 'tops/상의_데님레이어드조끼.png', group: 'boy', price: 35 },
-      { id: 'lilac-ruffle-blouse', label: '라일락 프릴 블라우스', image: 'tops/상의_라일락프릴블라우스.png', group: 'girl', price: 35 },
-      { id: 'berry-knit-vest', label: '베리색 니트 조끼', image: 'tops/상의_베리색니트조끼.png', group: 'girl', price: 35 },
-      { id: 'cream-daisy-sweatshirt', label: '데이지 맨투맨', image: 'tops/상의_데이지맨투맨.png', group: 'girl', price: 30 },
-      { id: 'peach-sailor-blouse', label: '살구색 세일러 블라우스', image: 'tops/상의_살구색세일러블라우스.png', group: 'girl', price: 40 },
-      { id: 'ocean-striped-tee', label: '바다 줄무늬 반팔', image: 'tops/상의_바다줄무늬반팔.png', group: 'shared', price: 30 },
-      { id: 'forest-pullover', label: '숲빛 후드티', image: 'tops/상의_숲빛후드티.png', group: 'shared', price: 35 },
-      { id: 'periwinkle-windbreaker', label: '보랏빛 바람막이', image: 'tops/상의_보랏빛바람막이.png', group: 'shared', price: 40 },
-      { id: 'honey-plaid-shirt', label: '꿀빛 체크 셔츠', image: 'tops/상의_꿀빛체크셔츠.png', group: 'shared', price: 35 }
-    ]
-  },
-  bottom: {
-    label: '하의', field: 'avatarBottom', items: [
-      { id: 'cream-shorts', label: '크림색 반바지', image: 'bottoms/하의_크림색반바지.png', group: 'shared' },
-      { id: 'navy-pleated-skirt', label: '남색 주름치마', image: 'bottoms/하의_남색주름치마.png', group: 'girl', price: 35 },
-      { id: 'lavender-denim-shorts', label: '연보라 데님 반바지', image: 'bottoms/하의_연보라데님반바지.png', group: 'girl', price: 35 },
-      { id: 'khaki-cargo-shorts', label: '카키 카고 반바지', image: 'bottoms/하의_카키카고반바지.png', group: 'boy', price: 35 },
-      { id: 'navy-joggers', label: '남색 조거 팬츠', image: 'bottoms/하의_남색조거팬츠.png', group: 'boy', price: 35 },
-      { id: 'rose-button-skirt', label: '말린장미 단추 치마', image: 'bottoms/하의_말린장미단추치마.png', group: 'girl', price: 35 },
-      { id: 'sage-wrap-skort', label: '세이지 랩 치마바지', image: 'bottoms/하의_세이지랩치마바지.png', group: 'girl', price: 40 },
-      { id: 'butter-embroidered-shorts', label: '버터색 꽃자수 반바지', image: 'bottoms/하의_버터색꽃자수반바지.png', group: 'girl', price: 30 },
-      { id: 'sky-bow-culottes', label: '하늘색 리본 큐롯', image: 'bottoms/하의_하늘색리본큐롯.png', group: 'girl', price: 35 },
-      { id: 'indigo-rollup-shorts', label: '진청 롤업 반바지', image: 'bottoms/하의_진청롤업반바지.png', group: 'boy', price: 30 },
-      { id: 'forest-check-crops', label: '숲빛 체크 7부 바지', image: 'bottoms/하의_숲빛체크7부바지.png', group: 'boy', price: 35 },
-      { id: 'charcoal-pleated-slacks', label: '먹색 핀턱 슬랙스', image: 'bottoms/하의_먹색핀턱슬랙스.png', group: 'boy', price: 40 },
-      { id: 'brick-track-pants', label: '벽돌색 트랙 팬츠', image: 'bottoms/하의_벽돌색트랙팬츠.png', group: 'boy', price: 35 }
-    ]
-  },
-  shoes: {
-    label: '신발', field: 'avatarShoes', items: [
-      { id: 'pink-sneakers', label: '흰 양말과 분홍 운동화', image: 'shoes/신발_흰양말_분홍운동화.png', group: 'girl' },
-      { id: 'blue-sneakers', label: '흰 양말과 파란 운동화', image: 'shoes/신발_흰양말_파란운동화.png', group: 'boy', price: 0 },
-      { id: 'cherry-mary-janes', label: '체리색 메리제인', image: 'shoes/신발_흰양말_체리메리제인.png', group: 'girl', price: 35 },
-      { id: 'lilac-velcro', label: '라일락 벨크로 운동화', image: 'shoes/신발_흰양말_라일락벨크로운동화.png', group: 'girl', price: 35 },
-      { id: 'green-high-tops', label: '초록 하이탑', image: 'shoes/신발_흰양말_초록하이탑.png', group: 'boy', price: 35 },
-      { id: 'brown-boots', label: '갈색 워커', image: 'shoes/신발_흰양말_갈색워커.png', group: 'boy', price: 35 },
-      { id: 'cream-bow-flats', label: '크림 리본 플랫', image: 'shoes/신발_크림리본플랫.png', group: 'girl', price: 30 },
-      { id: 'cloud-rain-boots', label: '하늘색 구름 장화', image: 'shoes/신발_하늘색구름장화.png', group: 'girl', price: 40 },
-      { id: 'apricot-check-slip-ons', label: '살구색 체크 슬립온', image: 'shoes/신발_살구색체크슬립온.png', group: 'girl', price: 35 },
-      { id: 'plum-winter-boots', label: '자두색 겨울 부츠', image: 'shoes/신발_자두색겨울부츠.png', group: 'girl', price: 35 },
-      { id: 'navy-indoor-shoes', label: '남색 스트랩 실내화', image: 'shoes/신발_남색스트랩실내화.png', group: 'boy', price: 30 },
-      { id: 'camel-moccasins', label: '카멜 모카신', image: 'shoes/신발_카멜모카신.png', group: 'boy', price: 35 },
-      { id: 'silver-retro-runners', label: '은회색 러닝화', image: 'shoes/신발_은회색러닝화.png', group: 'boy', price: 35 },
-      { id: 'burgundy-hiking-shoes', label: '버건디 트레킹화', image: 'shoes/신발_버건디트레킹화.png', group: 'boy', price: 40 }
-    ]
-  }
-};
 const layeredProfileTypes = ['girl', 'boy'];
-const boyAvatarDefaults = {
-  hair: 'brown-short', face: 'smile', top: 'blue', bottom: 'cream-shorts', shoes: 'blue-sneakers'
-};
-const shopItems = Object.entries(avatarParts).flatMap(([part, { items }]) =>
-  items.filter(item => item.price > 0).map(item => ({ ...item, part })));
-const roomRoot = 'assets/miniroom/';
-const MINIROOM_ITEM_PRICE = 100;
-const shopCatalog = {
-  avatar: { label: '아바타', items: shopItems },
-  background: {
-    label: '배경', field: 'roomBackground', items: [
-      { id: 'sunny-mint-room', label: '햇살 드는 민트방', image: '배경_햇살드는민트방.webp', price: MINIROOM_ITEM_PRICE },
-      { id: 'peach-morning-room', label: '복숭아빛 아침방', image: '배경_복숭아빛아침방.webp', price: MINIROOM_ITEM_PRICE },
-      { id: 'starlit-attic', label: '별밤 다락방', image: '배경_별밤다락방.webp', price: MINIROOM_ITEM_PRICE },
-      { id: 'rainy-window-room', label: '빗소리 창가방', image: '배경_빗소리창가방.webp', price: MINIROOM_ITEM_PRICE },
-      { id: 'snowy-winter-room', label: '눈 내리는 겨울방', image: '배경_눈내리는겨울방.webp', price: MINIROOM_ITEM_PRICE },
-      { id: 'ocean-view-room', label: '바다 전망방', image: '배경_바다전망방.webp', price: MINIROOM_ITEM_PRICE },
-      { id: 'cherry-blossom-room', label: '벚꽃 마루방', image: '배경_벚꽃마루방.webp', price: MINIROOM_ITEM_PRICE },
-      { id: 'autumn-forest-room', label: '단풍 드는 숲방', image: '배경_단풍드는숲방.webp', price: MINIROOM_ITEM_PRICE },
-      { id: 'lemon-check-room', label: '레몬 체크방', image: '배경_레몬체크방.webp', price: MINIROOM_ITEM_PRICE },
-      { id: 'greenhouse-room', label: '초록 온실방', image: '배경_초록온실방.webp', price: MINIROOM_ITEM_PRICE }
-    ]
-  },
-  pet: {
-    label: '펫', field: 'roomPet', items: [
-      { id: 'ginger-kitten', label: '치즈 고양이', image: '펫_치즈고양이.png', price: MINIROOM_ITEM_PRICE },
-      { id: 'calico-kitten', label: '삼색 고양이', image: '펫_삼색고양이.png', price: MINIROOM_ITEM_PRICE },
-      { id: 'tuxedo-kitten', label: '턱시도 고양이', image: '펫_턱시도고양이.png', price: MINIROOM_ITEM_PRICE }
-    ]
-  }
-};
-const roomCategories = { background: shopCatalog.background, pet: shopCatalog.pet };
-
-function inventoryField(category) {
-  return category === 'avatar' ? 'avatarItems' : 'roomItems';
-}
-
-function inventoryKey(category, id) {
-  return category === 'avatar' ? id : `${category}/${id}`;
-}
-
-function ownsItem(child, item, category = 'avatar') {
-  return !item.price || child?.[inventoryField(category)]?.[inventoryKey(category, item.id)] === true;
-}
-
-function avatarItem(child, part, type = profileType(child)) {
-  const { field, items } = avatarParts[part];
-  const equipped = items.find(item => item.id === child?.[field] && ownsItem(child, item));
-  const defaultId = type === 'boy' ? boyAvatarDefaults[part] : undefined;
-  return equipped ?? items.find(item => item.id === defaultId) ?? items[0];
-}
-
-function layeredAvatar(child, type) {
-  const hair = avatarItem(child, 'hair', type);
-  const face = avatarItem(child, 'face', type);
-  const top = avatarItem(child, 'top', type);
-  const bottom = avatarItem(child, 'bottom', type);
-  const shoes = avatarItem(child, 'shoes', type);
-  const layers = [
-    ['hair-back', hair.backImage, hair.id],
-    ['body', 'base/아바타기본_공용.png'],
-    ['bottom', bottom.image, bottom.id],
-    ['top', top.image, top.id],
-    ['face', face.image, face.id],
-    ['hair-front', hair.image, hair.id],
-    ['shoes', shoes.image, shoes.id]
-  ];
-  return `<span class="avatar-layers">${layers.filter(([, image]) => image).map(([part, image, item]) =>
-    `<img src="${e(avatarRoot + image)}" data-avatar-layer="${part}"${item ? ` data-avatar-item="${e(item)}"` : ''} alt="" draggable="false">`).join('')}</span>`;
-}
 
 function profileType(child) {
   if (['girl', 'boy', 'none'].includes(child?.avatarType)) return child.avatarType;
@@ -519,7 +361,9 @@ function profileType(child) {
 }
 
 function profileContent(child, type) {
-  if (layeredProfileTypes.includes(type)) return layeredAvatar(child, type);
+  if (layeredProfileTypes.includes(type)) {
+    return `<span class="studio-avatar-art">${roomView.avatarMarkup(roomData.lookFor(child, type))}</span>`;
+  }
   if (type === 'photo') return `<img src="${e(child.photo)}" alt="" draggable="false">`;
   return '';
 }
@@ -529,33 +373,27 @@ function profileImage(child, container, type = profileType(child)) {
   return `<span class="${container}${type === 'none' ? ' is-empty' : ''}" aria-hidden="true">${profileContent(child, type)}</span>`;
 }
 
-function roomItem(child, category, id) {
-  return shopCatalog[category].items.find(item => item.id === id && ownsItem(child, item, category));
+function roomScene(child) {
+  return `<span class="portrait room-summary" data-room-summary="${e(child.id)}" aria-hidden="true"></span>`;
 }
 
-function roomLayout(child, draft = child) {
-  const background = roomItem(child, 'background', draft?.roomBackground);
-  const pet = roomItem(child, 'pet', draft?.roomPet);
-  return { roomBackground: background?.id ?? 'default', roomPet: pet?.id ?? null };
-}
-
-function roomLayoutChanges(child, draft) {
-  const current = roomLayout(child);
-  const next = roomLayout(child, { ...current, ...draft });
-  return Object.fromEntries(Object.entries(next).filter(([field, id]) => id !== current[field]));
-}
-
-function roomScene(child, type = profileType(child), draft = child) {
-  const layout = roomLayout(child, draft);
-  const background = roomItem(child, 'background', layout.roomBackground);
-  const pet = roomItem(child, 'pet', layout.roomPet);
-  return `<span class="portrait miniroom" data-room-background="${e(layout.roomBackground)}" aria-hidden="true">
-    ${background ? `<img class="room-backdrop" src="${e(roomRoot + 'background/' + background.image)}" alt="" draggable="false">` : ''}
-    ${pet ? `<span class="room-pet" data-room-pet="${e(pet.id)}">
-      <img src="${e(roomRoot + 'pet/' + pet.image)}" alt="" draggable="false">
-    </span>` : ''}
-    <span class="room-character${type === 'photo' ? ' room-photo' : ''}">${profileContent(child, type)}</span>
-  </span>`;
+function renderRoomThumbnails() {
+  const ids = new Set(state.children.map(child => child.id));
+  for (const id of roomThumbnails.keys()) {
+    if (!ids.has(id)) roomThumbnails.delete(id);
+  }
+  for (const preview of app.querySelectorAll('[data-room-summary]')) {
+    const child = state.children.find(entry => entry.id === preview.dataset.roomSummary);
+    if (!child) continue;
+    const look = roomData.lookFor(child, profileType(child));
+    const key = JSON.stringify(look);
+    let cached = roomThumbnails.get(child.id);
+    if (cached?.key !== key) {
+      cached = { key, art: roomView.summary(look) };
+      roomThumbnails.set(child.id, cached);
+    }
+    preview.append(cached.art);
+  }
 }
 
 function renderRoomPanel(child) {
@@ -570,15 +408,6 @@ function renderRoomPanel(child) {
   </section>`;
 }
 
-const gamePages = {
-  wardrobe: { title: '아바타 꾸미기', icon: '👕', categories: avatarParts, initialCategory: 'hair', render: renderWardrobe },
-  'room-edit': { title: '미니룸 꾸미기', icon: '⌂', categories: roomCategories, initialCategory: 'background', render: renderRoomEditor },
-  'avatar-shop': { title: '별빛 아바타 상점', icon: '✦', categories: avatarParts, initialCategory: 'hair', render: renderShop, shop: true },
-  'room-shop': { title: '별빛 미니룸 상점', icon: '✦', categories: roomCategories, initialCategory: 'background', render: renderShop, shop: true }
-};
-
-const defaultBackground = { id: 'default', label: '기본 방' };
-
 function starBadge(child) {
   const balance = starBalance(child);
   return `<span class="star-balance" data-stars="${balance}">
@@ -587,391 +416,109 @@ function starBadge(child) {
   </span>`;
 }
 
-function renderMiniroom(child) {
-  const menu = (label, pageIds) => `<section class="miniroom-menu-row">
-    <h2>${label}</h2>
-    ${pageIds.map(view => {
-      const { title, icon } = gamePages[view];
-      return `<button type="button" class="miniroom-menu-button" data-action="open-game" data-type="${view}">
-        <span aria-hidden="true">${icon}</span>${title}</button>`;
-    }).join('')}
-  </section>`;
-  return `<div class="miniroom-feature">
-    <div class="miniroom-scene" role="img" aria-label="${e(child.name)}의 아바타와 미니룸">${roomScene(child)}</div>
-    <div class="miniroom-menu">
-      ${menu('꾸미기', ['wardrobe', 'room-edit'])}
-      ${menu('상점', ['avatar-shop', 'room-shop'])}
-    </div>
-  </div>`;
-}
-
 function openMiniroom() {
-  if (state.view !== 'child' || !selectedChild() || miniroomWindow.open) return;
-  returnToMiniroom();
+  const child = selectedChild();
+  if (state.view !== 'child' || !child || miniroomWindow.open) return;
+  const frame = document.createElement('iframe');
+  frame.title = '아바타와 미니룸 꾸미기';
+  frame.allow = 'web-share';
+  activeRoom = { childId: child.id, frame, mode: state.mode, uid: user?.uid, editor: null, closing: false };
+  miniroomStudio.replaceChildren(frame);
+  refreshMiniroom();
+  miniroomWindow.showModal();
+  miniroomTitle.focus({ preventScroll: true });
+  frame.src = 'avatar-lab/index.html?v=1';
 }
 
 function closeMiniroom() {
-  state.game = null;
+  activeRoom = null;
+  miniroomStudio.replaceChildren();
   if (miniroomWindow.open) miniroomWindow.close();
 }
 
-function returnToMiniroom() {
-  state.game = { view: 'miniroom' };
-  showGameWindowPage();
-}
-
-function openGame(view) {
-  if (!miniroomWindow.open || !Object.hasOwn(gamePages, view)) return;
-  state.game = {
-    view,
-    category: gamePages[view].initialCategory,
-    itemId: null,
-    outfit: {},
-    layout: null,
-    saving: false
-  };
-  showGameWindowPage();
-}
-
-function showGameWindowPage() {
-  renderGameView();
-  if (!miniroomWindow.open) miniroomWindow.showModal();
-  miniroomWindow.scrollTop = 0;
-  miniroomContent.querySelector('#miniroom-title').focus({ preventScroll: true });
-}
-
-function renderGameView() {
-  const child = selectedChild();
-  const game = state.game;
-  if (!child || !game) return;
-  const page = gamePages[game.view];
-  const itemList = miniroomContent.querySelector('.game-item-list');
-  const listScroll = itemList && itemList.dataset.category === game.category ? itemList.scrollTop : 0;
-  const focused = miniroomContent.contains(document.activeElement) ? document.activeElement.dataset.gameFocus : null;
-  const roomTitle = `${e(child.name)}의 미니룸`;
-  const title = page?.title || roomTitle;
-  miniroomWindow.classList.toggle('item-list-window', Boolean(page));
-  miniroomContent.innerHTML = `
-    <header class="miniroom-window-header">
-      <div class="miniroom-window-heading">
-        ${page ? '<button type="button" class="miniroom-back" data-action="return-miniroom" data-game-focus="miniroom-back">← 미니룸</button>' : ''}
-        <h1 id="miniroom-title" tabindex="-1" data-game-focus="miniroom-title">${title}</h1>
-      </div>
-      <div class="miniroom-window-actions">
-        ${starBadge(child)}
-        <button type="button" class="miniroom-close" data-action="close-miniroom" data-game-focus="miniroom-close"
-          aria-label="미니룸 닫기">×</button>
-      </div>
-    </header>
-    <div class="miniroom-window-body${page?.shop ? ' game-shop' : ''}">
-      ${page ? page.render(child) : renderMiniroom(child)}
-    </div>`;
-  if (page) miniroomContent.querySelector('.game-item-list').scrollTop = listScroll;
-  if (focused) Array.from(miniroomContent.querySelectorAll('[data-game-focus]'))
-    .find(element => element.dataset.gameFocus === focused)?.focus({ preventScroll: true });
-}
-
-function gameCategories(categories, selected, type) {
-  const parts = type === 'avatar-part';
-  return `<div class="game-filters${parts ? ' avatar-filters' : ''}" role="group" aria-label="${parts ? '아바타 부위' : '아이템 분류'}">
-    ${Object.entries(categories).map(([id, { label }]) => `
-      <button type="button" class="game-filter" data-action="game-category" data-id="${id}"
-        data-game-focus="category/${id}" aria-pressed="${id === selected}">${label}</button>`).join('')}
-  </div>`;
-}
-
-function itemArt(category, item, child) {
-  const part = item.part || category;
-  if (Object.hasOwn(avatarParts, part)) {
-    return `<span class="game-item-art avatar-item-art sprite-${part}" aria-hidden="true">
-      ${[item.backImage, item.image].filter(Boolean).map(image =>
-        `<img src="${e(avatarRoot + image)}" data-avatar-item="${e(item.id)}" alt="" draggable="false">`).join('')}
-    </span>`;
-  }
-  return `<span class="game-item-art room-item-art" aria-hidden="true">
-    ${item === defaultBackground ? roomScene(child, 'none', { roomBackground: item.id }) :
-      `<img src="${e(`${roomRoot}${category}/${item.image}`)}" alt="" loading="lazy" draggable="false">`}
-  </span>`;
-}
-
-function itemTile(child, category, item, { selected, label = '', disabled = false }) {
-  return `<button type="button" class="game-item" data-action="game-item" data-id="${e(item.id)}"
-    data-game-focus="item/${e(item.id)}" aria-pressed="${selected}" ${disabled ? 'disabled' : ''}>
-    ${itemArt(category, item, child)}
-    <span class="game-item-label"><strong>${e(item.label)}</strong>${label ? `<small>${e(label)}</small>` : ''}</span>
-  </button>`;
-}
-
-function gameItemGrid(part, items, renderTile) {
-  const grid = entries => `<div class="game-items">${entries.map(renderTile).join('')}</div>`;
-  if (!['hair', 'top', 'bottom', 'shoes'].includes(part)) return grid(items);
-  return [['girl', '여아 스타일'], ['boy', '남아 스타일'], ['shared', '공용 스타일']].map(([group, title]) => {
-    const styles = items.filter(item => item.group === group);
-    if (!styles.length) return '';
-    return `<section class="avatar-style-group"><h3>${title}</h3>${grid(styles)}</section>`;
-  }).join('');
-}
-
-function gameItemList(category, label, items) {
-  return `<div class="game-item-list" data-category="${e(category)}" data-game-focus="item-list"
-    role="region" aria-label="${e(label)}" tabindex="0">${items}</div>`;
-}
-
-function outfitChanges(child) {
-  const changes = {};
-  for (const [part, { field, items }] of Object.entries(avatarParts)) {
-    const item = items.find(entry => entry.id === state.game.outfit[field]);
-    if (item && ownsItem(child, item) && avatarItem(child, part).id !== item.id) changes[field] = item.id;
-  }
-  return changes;
-}
-
-function renderWardrobe(child) {
-  const { category, saving } = state.game;
-  const { items } = avatarParts[category];
-  const type = profileType(child);
-  const active = layeredProfileTypes.includes(type);
-  const changes = outfitChanges(child);
-  const preview = { ...child, ...changes };
-  const selected = avatarItem(preview, category);
-  const equipped = avatarItem(child, category);
-  const canApply = !active || Object.keys(changes).length > 0;
-  const listing = gameItemGrid(category, items.filter(item => ownsItem(child, item)), item =>
-    itemTile(child, category, item, {
-      selected: selected.id === item.id,
-      label: active && equipped.id === item.id ? '착용 중' : '',
-      disabled: saving
-    }));
-  return `<div class="game-workbench item-list-workbench wardrobe-workbench">
-    <section class="game-stage wardrobe-stage" aria-label="아바타 미리보기">
-      <div class="game-stage-caption"><h2>미리보기</h2></div>
-      ${profileImage(preview, 'wardrobe-figure', active ? type : 'girl')}
-    </section>
-    <section class="game-panel">
-      <h2>내 옷장</h2>
-      ${gameCategories(avatarParts, category, 'avatar-part')}
-      ${gameItemList(category, '옷장 목록', listing)}
-      <div class="game-footer">
-        ${active ? '' : '<p class="game-hint">착용하기를 누르면 미리보기의 아바타가 공부방에 표시돼요.</p>'}
-        <button type="button" class="btn primary" data-action="apply-game"
-          ${saving || !canApply ? 'disabled' : ''}>${saving ? '저장 중…' : '착용하기'}</button>
-      </div>
-    </section>
-  </div>`;
-}
-
-function renderRoomEditor(child) {
-  const { category, saving } = state.game;
-  const applied = roomLayout(child);
-  const changes = roomLayoutChanges(child, state.game.layout);
-  const layout = { ...applied, ...changes };
-  const { field, items } = roomCategories[category];
-  const owned = items.filter(item => ownsItem(child, item, category));
-  const background = category === 'background';
-  if (background) owned.unshift(defaultBackground);
-  const listing = owned.length ? gameItemGrid(category, owned, item => itemTile(child, category, item, {
-    selected: item.id === layout[field],
-    label: item.id === applied[field] ? (background ? '사용 중' : '함께 지내는 중') : '',
-    disabled: saving
-  })) : '<p class="game-empty">별빛 미니룸 상점에서 펫을 데려올 수 있어요.</p>';
-  return `<div class="game-workbench item-list-workbench room-editor-workbench">
-    <section class="game-stage room-stage" aria-label="미니룸 미리보기">
-      <div class="game-stage-caption"><h2>미리보기</h2></div>
-      <div class="room-stage-preview">
-        ${roomScene(child, profileType(child), layout)}
-      </div>
-    </section>
-    <section class="game-panel">
-      <h2>미니룸 보유함</h2>
-      ${gameCategories(roomCategories, category)}
-      ${gameItemList(category, '미니룸 보유 목록', listing)}
-      <div class="game-footer">
-        ${!background && layout.roomPet ? `<button type="button" class="btn" data-action="game-item" data-id="no-pet"
-          ${saving ? 'disabled' : ''}>펫 쉬게 하기</button>` : ''}
-        <button type="button" class="btn primary" data-action="apply-game"
-          ${saving || Object.keys(changes).length === 0 ? 'disabled' : ''}>${saving ? '저장 중…' : background ? '배치 저장' : '펫 선택 저장'}</button>
-      </div>
-    </section>
-  </div>`;
-}
-
-function currentShopItems(child) {
-  const { view, category } = state.game;
-  if (view === 'avatar-shop') {
-    return shopCatalog.avatar.items.filter(item => item.part === category && !ownsItem(child, item));
-  }
-  return roomCategories[category].items.filter(item => !ownsItem(child, item, category));
-}
-
-function renderShop(child) {
-  const { view, category, itemId } = state.game;
-  const avatar = view === 'avatar-shop';
-  const catalogCategory = avatar ? 'avatar' : category;
-  const previewType = profileType(child) === 'boy' ? 'boy' : 'girl';
-  const items = currentShopItems(child);
-  const categories = gamePages[view].categories;
-  const label = categories[category].label;
-  const petShop = category === 'pet';
-  const selected = items.find(item => item.id === itemId);
-  const missing = selected ? Math.max(0, selected.price - starBalance(child)) : 0;
-  const busy = pendingPurchases.has(child.id);
-  let figure = '';
-  if (avatar) {
-    const preview = selected ? {
-      ...child,
-      [avatarParts[selected.part].field]: selected.id,
-      avatarItems: { ...child.avatarItems, [selected.id]: true }
-    } : child;
-    figure = profileImage(preview, 'wardrobe-figure', previewType);
-  } else {
-    const preview = selected ? {
-      ...child,
-      [categories[category].field]: selected.id,
-      roomItems: { ...child.roomItems, [inventoryKey(category, selected.id)]: true }
-    } : child;
-    figure = `<div class="room-stage-preview">${roomScene(preview)}</div>`;
-  }
-  const listing = items.length ? gameItemGrid(category, items, item => itemTile(child, catalogCategory, item, {
-    selected: item.id === itemId,
-    label: `★ ${item.price}`
-  })) : `<p class="game-empty">${petShop ? '데려올 수 있는 펫이 없어요.' : `구매할 수 있는 ${label} 아이템이 없어요.`}</p>`;
-  return `<div class="game-workbench shop-workbench item-list-workbench ${avatar ? 'avatar-shop-workbench' : 'room-shop-workbench'}">
-    <section class="game-panel">
-      <h2>판매 아이템</h2>
-      ${gameCategories(categories, category, avatar ? 'avatar-part' : undefined)}
-      ${gameItemList(category, '판매 목록', listing)}
-    </section>
-    ${figure || items.length ? `<section class="game-stage shop-stage" aria-label="상품 미리보기">
-      ${figure}
-      ${selected ? `<div class="shop-detail">
-        <h2>${e(selected.label)}</h2>
-        <button type="button" class="btn primary" data-action="buy-item"
-          ${missing || busy ? 'disabled' : ''}>${busy ? (petShop ? '입양 중…' : '구매 중…') :
-            `별 ${selected.price}개로 ${petShop ? '입양' : '구매'}`}</button>
-        ${missing ? `<p class="game-hint">별 ${missing}개가 더 필요해요.</p>` : ''}
-      </div>` : items.length ? '<p class="game-empty">상품을 선택해 미리 보세요.</p>' : ''}
-    </section>` : ''}
-  </div>`;
-}
-
-function chooseGameCategory(category) {
-  const game = state.game;
-  const page = gamePages[game?.view];
-  if (!page || !Object.hasOwn(page.categories, category)) return;
-  game.category = category;
-  game.itemId = null;
-  renderGameView();
-}
-
-function chooseGameItem(id) {
-  const child = selectedChild();
-  const game = state.game;
-  if (!child || !game || game.saving) return;
-  const { view, category } = game;
-  const shop = gamePages[view]?.shop;
-  if (view === 'wardrobe') {
-    const { field, items } = avatarParts[category];
-    const item = items.find(entry => entry.id === id);
-    if (!item || !ownsItem(child, item)) return;
-    game.outfit[field] = id;
-  } else if (view === 'room-edit') {
-    const defaultId = category === 'background' ? defaultBackground.id : 'no-pet';
-    if (id !== defaultId && !roomItem(child, category, id)) return;
-    game.layout = { ...game.layout, [roomCategories[category].field]: id === 'no-pet' ? null : id };
-  } else if (shop) {
-    if (!currentShopItems(child).some(item => item.id === id)) return;
-    game.itemId = id;
-  }
-  renderGameView();
-}
-
-async function applyGameChanges() {
-  const child = selectedChild();
-  const game = state.game;
-  if (!child || !game || game.saving) return;
-  const wardrobe = game.view === 'wardrobe';
-  if (!wardrobe && game.view !== 'room-edit') return;
-  const fields = wardrobe ? outfitChanges(child) : roomLayoutChanges(child, game.layout);
-  if (wardrobe && !layeredProfileTypes.includes(profileType(child))) fields.avatarType = 'girl';
-  if (Object.keys(fields).length === 0) return;
-  game.saving = true;
-  renderGameView();
+async function requestRoomClose() {
+  const session = activeRoom;
+  if (!session || session.closing) return;
+  session.closing = true;
   try {
-    await updateChild(child.id, fields);
-    game.outfit = {};
-    game.layout = null;
-    notify(wardrobe ? '아바타에 입혔어요.' : '미니룸을 저장했어요.');
-  } catch (err) {
-    console.error(err);
-    notify('저장하지 못했어요. 다시 눌러 주세요.');
+    if (!session.editor || await session.editor.close()) {
+      if (activeRoom === session) closeMiniroom();
+    } else notify('저장이 끝난 뒤 미니룸을 닫을 수 있어요.');
   } finally {
-    game.saving = false;
-    if (state.game === game) renderGameView();
+    session.closing = false;
   }
 }
 
-function shopChange(child, item, category) {
-  if (ownsItem(child, item, category)) return { purchased: false };
-  const balance = starBalance(child);
-  if (balance < item.price) return null;
-  const inventory = inventoryField(category);
-  return {
-    purchased: true,
-    fields: {
-      stars: balance - item.price,
-      [inventory]: { ...child[inventory], [inventoryKey(category, item.id)]: true }
-    }
-  };
+function roomChild(session) {
+  const child = selectedChild();
+  if (activeRoom === session && state.view === 'child' && child?.id === session.childId &&
+      state.mode === session.mode && user?.uid === session.uid) return child;
 }
 
-async function saveShopItem(id, item, category) {
-  if (state.mode === 'demo') {
+function refreshMiniroom() {
+  const session = activeRoom;
+  if (!session) return;
+  const child = roomChild(session);
+  if (!child) {
+    closeMiniroom();
+    return;
+  }
+  miniroomTitle.textContent = `${child.name}의 미니룸`;
+  miniroomStars.innerHTML = starBadge(child);
+  session.editor?.update(roomData.stateFor(child, profileType(child)));
+}
+
+async function changeRoomChild(session, change) {
+  if (!roomChild(session)) throw new Error('열린 미니룸을 찾을 수 없습니다.');
+  const apply = child => {
+    const result = change(child);
+    if (result.fields) Object.assign(child, result.fields);
+    const type = profileType({ ...child, id: session.childId });
+    return { status: result.status, data: roomData.stateFor(child, type), fields: result.fields };
+  };
+  if (session.mode === 'demo') {
     return mutateDemo(data => {
-      const child = data.children.find(entry => entry.id === id);
+      const child = data.children.find(entry => entry.id === session.childId);
       if (!child) throw new Error('아동 정보를 찾을 수 없습니다.');
-      const change = shopChange(child, item, category);
-      if (change?.fields) Object.assign(child, change.fields);
-      return change;
+      return apply(child);
     });
   }
-  const childRef = cloudPath('children', id);
+  const childRef = cloudPath('children', session.childId);
   return fb.runTransaction(fb.db, async transaction => {
-    const childDoc = await transaction.get(childRef);
-    if (!childDoc.exists()) throw new Error('아동 정보를 찾을 수 없습니다.');
-    const change = shopChange(childDoc.data(), item, category);
-    if (change?.fields) transaction.update(childRef, change.fields);
-    return change;
+    const snapshot = await transaction.get(childRef);
+    if (!snapshot.exists()) throw new Error('아동 정보를 찾을 수 없습니다.');
+    const result = apply(snapshot.data());
+    if (result.fields) transaction.update(childRef, result.fields);
+    return result;
   });
 }
 
-async function buyGameItem() {
-  const child = selectedChild();
-  const game = state.game;
-  if (!gamePages[game?.view]?.shop || !child || pendingPurchases.has(child.id)) return;
-  const category = game.view === 'avatar-shop' ? 'avatar' : game.category;
-  const { itemId } = game;
-  const item = currentShopItems(child).find(entry => entry.id === itemId);
-  if (!item) return;
-  pendingPurchases.add(child.id);
-  renderGameView();
-  try {
-    const result = await saveShopItem(child.id, item, category);
-    if (!result) {
-      notify('별이 부족해요.');
-    } else {
-      if (game.itemId === itemId) game.itemId = null;
-      if (!result.purchased) notify('이미 보유한 아이템이에요.');
-      else if (category === 'pet') notify('펫을 데려왔어요. 미니룸 꾸미기에서 함께 지낼 수 있어요.');
-      else notify(category === 'avatar' ? '내 옷장에 담았어요.' : '미니룸 보유함에 담았어요.');
-    }
-  } catch (err) {
-    console.error(err);
-    notify('구매하지 못했어요. 다시 눌러 주세요.');
-  } finally {
-    pendingPurchases.delete(child.id);
-    render();
+window.haruStudyRoom = {
+  connect(frameWindow) {
+    const session = activeRoom;
+    if (!session || session.frame.contentWindow !== frameWindow) return null;
+    const child = roomChild(session);
+    if (!child) return null;
+    return {
+      initial: roomData.stateFor(child, profileType(child)),
+      albumKey: `${session.uid ?? 'demo'}/${child.id}`,
+      listen(editor) { if (roomChild(session)) session.editor = editor; },
+      close: requestRoomClose,
+      async save(patch) {
+        const result = await changeRoomChild(session, current => {
+          const type = profileType({ ...current, id: session.childId });
+          const look = roomData.lookFor(current, type);
+          const next = roomData.normalize(roomData.applyPatch(look, patch), current, roomData.defaults(type));
+          return { fields: { studioLook: next } };
+        });
+        return result.data;
+      },
+      purchase(category, id) {
+        return changeRoomChild(session, current => roomData.buy(current, category, id));
+      }
+    };
   }
-}
+};
 
 function childDialog(id) {
   const child = state.children.find(item => item.id === id);
@@ -1115,10 +662,15 @@ async function deleteChild(id) {
     notify('삭제 중 오류가 발생했습니다.');
   }
 }
-document.addEventListener('click',async ev=>{const b=ev.target.closest('[data-action]');if(!b||b.disabled)return;const {action,id,date,n,type}=b.dataset;switch(action){case'home':if(state.mode)setView('home');break;case'admin':if(state.mode)setView('admin');break;case'child':setView('child',id);break;case'plans':setView('plans',id);break;case'demo':startDemo();break;case'google':await googleLogin();break;case'logout':await logout();break;case'date':selectDate(date);break;case'month':monthShift(Number(n));break;case'week':selectDate(shift(state.date,Number(n)));break;case'today':selectDate(today());break;case'toggle':await toggle(id,date);break;case'add-child':childDialog();break;case'edit-child':childDialog(id);break;case'enter-miniroom':openMiniroom();break;case'close-miniroom':closeMiniroom();break;case'open-game':openGame(type);break;case'game-category':chooseGameCategory(id);break;case'game-item':chooseGameItem(id);break;case'apply-game':await applyGameChanges();break;case'buy-item':await buyGameItem();break;case'return-miniroom':returnToMiniroom();break;case'delete-child':await deleteChild(id);break;case'add-task':taskDialog(null,type);break;case'edit-task':taskDialog(id);break;case'delete-task':await deleteTask(id);break;case'close':dialog.close();break;}});
+document.addEventListener('click',async ev=>{const b=ev.target.closest('[data-action]');if(!b||b.disabled)return;const {action,id,date,n,type}=b.dataset;switch(action){case'home':if(state.mode)setView('home');break;case'admin':if(state.mode)setView('admin');break;case'child':setView('child',id);break;case'plans':setView('plans',id);break;case'demo':startDemo();break;case'google':await googleLogin();break;case'logout':await logout();break;case'date':selectDate(date);break;case'month':monthShift(Number(n));break;case'week':selectDate(shift(state.date,Number(n)));break;case'today':selectDate(today());break;case'toggle':await toggle(id,date);break;case'add-child':childDialog();break;case'edit-child':childDialog(id);break;case'enter-miniroom':openMiniroom();break;case'close-miniroom':await requestRoomClose();break;case'delete-child':await deleteChild(id);break;case'add-task':taskDialog(null,type);break;case'edit-task':taskDialog(id);break;case'delete-task':await deleteTask(id);break;case'close':dialog.close();break;}});
+miniroomWindow.addEventListener('cancel', event => {
+  event.preventDefault();
+  void requestRoomClose();
+});
 miniroomWindow.addEventListener('close', () => {
   if (miniroomWindow.open) return;
-  state.game = null;
+  activeRoom = null;
+  miniroomStudio.replaceChildren();
   miniroomWindow.querySelector('#miniroom-toast').classList.remove('show');
   if (state.view === 'child') app.querySelector('[data-action="enter-miniroom"]')?.focus({ preventScroll: true });
 });
