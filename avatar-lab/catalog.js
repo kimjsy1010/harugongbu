@@ -43,6 +43,12 @@ const labCatalog = {
     {"id": "hazel-timid-smile", "label": "헤이즐눈 수줍은 미소", "image": "face/얼굴_헤이즐눈수줍은미소.png", "crop": [373, 353, 708, 538]},
     {"id": "odd-eye-cheeky-grin", "label": "오드아이 씩 웃기", "image": "face/얼굴_오드아이씩웃기.png", "crop": [368, 326, 712, 567]},
     {"id": "wine-rosy-pout", "label": "와인빛 눈 뾰로통", "image": "face/얼굴_와인빛눈뾰로통.png", "crop": [353, 343, 733, 542]},
+    {"id": "dimple-crescent-eyes", "label": "반달눈과 볼보조개", "image": "face/얼굴_반달눈볼보조개.png", "crop": [354, 335, 729, 549]},
+    {"id": "brisk-straight-brows", "label": "야무진 일자 눈썹", "image": "face/얼굴_야무진일자눈썹.png", "crop": [379, 336, 705, 544]},
+    {"id": "soft-puppy-features", "label": "순한 강아지 눈매", "image": "face/얼굴_순한강아지눈매.png", "crop": [357, 334, 723, 550]},
+    {"id": "keen-fox-features", "label": "선명한 여우 눈매", "image": "face/얼굴_선명한여우눈매.png", "crop": [351, 330, 731, 547]},
+    {"id": "bright-oval-features", "label": "말간 타원 눈매", "image": "face/얼굴_말간타원눈매.png", "crop": [380, 330, 704, 550]},
+    {"id": "toothy-softfold-features", "label": "또렷한 겹눈매와 치아 미소", "image": "face/얼굴_겹눈매치아미소.png", "crop": [358, 326, 726, 554]},
   ] },
   faceShape: { label: '얼굴형', items: [
     { id: 'slender', label: '갸름한', image: 'base/얼굴형_갸름_볼보정.png' },
