@@ -21,6 +21,12 @@ const labCatalog = {
     {"id": "teal-wavy-part", "label": "청록 웨이브 가르마", "image": "hair/머리_청록웨이브가르마_픽셀.png", "crop": [231, 58, 858, 484]},
     {"id": "chocolate-tousled", "label": "초콜릿 브라운 삐친 머리", "image": "hair/머리_초콜릿브라운삐친머리_픽셀.png", "crop": [246, 19, 838, 459]},
     {"id": "burgundy-french-crop", "label": "버건디 프렌치 크롭", "image": "hair/머리_버건디프렌치크롭_픽셀.png", "crop": [251, 60, 829, 440]},
+    {"id": "butter-ribbon-half-up", "label": "버터빛 리본 반묶음", "image": "hair/머리_버터빛리본반묶음_앞.png", "backImage": "hair/머리_버터빛리본반묶음_뒤.png", "crop": [204, 23, 882, 730]},
+    {"id": "ink-single-side-braid", "label": "먹빛 한쪽 굵은 땋은 머리", "image": "hair/머리_먹빛한쪽굵은땋은머리_앞.png", "backImage": "hair/머리_먹빛한쪽굵은땋은머리_뒤.png", "crop": [241, 42, 854, 800]},
+    {"id": "cherry-layered-hush-cut", "label": "체리빛 허쉬컷", "image": "hair/머리_체리빛허쉬컷_앞.png", "backImage": "hair/머리_체리빛허쉬컷_뒤.png", "crop": [197, 42, 890, 748]},
+    {"id": "mocha-mini-twists", "label": "모카 미니 트위스트", "image": "hair/머리_모카미니트위스트_픽셀.png", "crop": [239, 43, 845, 481]},
+    {"id": "black-v-fringe", "label": "흑갈색 V자 앞머리", "image": "hair/머리_흑갈색V자앞머리_픽셀.png", "crop": [241, 47, 843, 485]},
+    {"id": "ash-short-faux-hawk", "label": "잿빛 브라운 짧은 모히칸", "image": "hair/머리_잿빛브라운짧은모히칸_픽셀.png", "crop": [238, 21, 847, 480]},
   ] },
   face: { label: "얼굴", items: [
     {"id": "smile", "label": "기본 미소", "image": "face/얼굴_기본미소.png", "crop": [372, 334, 707, 548]},
