@@ -84,6 +84,12 @@ const labCatalog = {
     {"id": "forest-pullover", "label": "숲빛 후드티", "image": "tops/상의_숲빛후드티.png", "crop": [306, 633, 776, 999]},
     {"id": "periwinkle-windbreaker", "label": "보랏빛 바람막이", "image": "tops/상의_보랏빛바람막이.png", "crop": [306, 633, 776, 999]},
     {"id": "honey-plaid-shirt", "label": "꿀빛 체크 셔츠", "image": "tops/상의_꿀빛체크셔츠.png", "crop": [305, 632, 777, 998]},
+    {"id": "rose-tie-wrap-blouse", "label": "로즈 랩 블라우스", "image": "tops/상의_로즈랩블라우스.png", "crop": [293, 625, 787, 1013]},
+    {"id": "lemon-smocked-puff-blouse", "label": "레몬 퍼프 스모크 블라우스", "image": "tops/상의_레몬퍼프스모크블라우스.png", "crop": [308, 624, 772, 1014]},
+    {"id": "terracotta-toggle-duffle", "label": "테라코타 더플 재킷", "image": "tops/상의_테라코타더플재킷.png", "crop": [289, 620, 791, 1010]},
+    {"id": "steel-henley-raglan", "label": "스틸블루 헨리넥 래글런", "image": "tops/상의_스틸블루헨리넥래글런.png", "crop": [285, 624, 796, 1021]},
+    {"id": "sage-fringed-poncho-knit", "label": "세이지 판초 니트", "image": "tops/상의_세이지판초니트.png", "crop": [282, 622, 797, 1002]},
+    {"id": "cocoa-cable-turtleneck", "label": "코코아 꽈배기 터틀넥", "image": "tops/상의_코코아꽈배기터틀넥.png", "crop": [288, 599, 792, 1009]},
   ] },
   bottom: { label: "하의", items: [
     {"id": "cream-shorts", "label": "크림색 반바지", "image": "bottoms/하의_크림색반바지.png", "crop": [365, 967, 716, 1109]},
