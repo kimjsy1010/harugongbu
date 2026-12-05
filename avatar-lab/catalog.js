@@ -109,6 +109,12 @@ const labCatalog = {
     {"id": "camel-moccasins", "label": "카멜 모카신", "image": "shoes/신발_카멜모카신.png", "crop": [376, 1216, 705, 1412]},
     {"id": "silver-retro-runners", "label": "은회색 러닝화", "image": "shoes/신발_은회색러닝화.png", "crop": [376, 1216, 705, 1412]},
     {"id": "burgundy-hiking-shoes", "label": "버건디 트레킹화", "image": "shoes/신발_버건디트레킹화.png", "crop": [376, 1216, 705, 1412]},
+    {"id": "lemon-daisy-tbars", "label": "레몬 데이지 단화", "image": "shoes/신발_레몬데이지단화.png", "crop": [376, 1208, 706, 1414]},
+    {"id": "rose-lace-ankle-boots", "label": "로즈 레이스업 앵클부츠", "image": "shoes/신발_로즈레이스업앵클부츠.png", "crop": [376, 1208, 706, 1414]},
+    {"id": "charcoal-check-skate-shoes", "label": "차콜 체커 스케이트화", "image": "shoes/신발_차콜체커스케이트화.png", "crop": [376, 1208, 706, 1414]},
+    {"id": "tangerine-futsal-shoes", "label": "주황 번개 풋살화", "image": "shoes/신발_주황번개풋살화.png", "crop": [376, 1208, 706, 1414]},
+    {"id": "mint-trail-sandals", "label": "민트 트레일 샌들", "image": "shoes/신발_민트트레일샌들.png", "crop": [376, 1208, 706, 1414]},
+    {"id": "oat-shearling-slippers", "label": "오트밀 양털 슬리퍼", "image": "shoes/신발_오트밀양털슬리퍼.png", "crop": [376, 1208, 706, 1414]},
   ] },
   special: {
     label: '스페셜 복장',
