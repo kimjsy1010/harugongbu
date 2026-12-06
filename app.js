@@ -427,7 +427,7 @@ function openMiniroom() {
   refreshMiniroom();
   miniroomWindow.showModal();
   miniroomTitle.focus({ preventScroll: true });
-  frame.src = 'avatar-lab/index.html?v=12';
+  frame.src = 'avatar-lab/index.html?v=13';
 }
 
 function closeMiniroom() {
