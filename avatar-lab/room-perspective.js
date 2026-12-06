@@ -258,18 +258,12 @@ const roomPerspective = (() => {
       surface(ctx, [map(0,wallHeight), map(1,wallHeight)], null, '#fff7ed80');
     });
 
-    const drawBackdrop = image => {
-      if (theme.backWallArt) {
-        const [left, top] = project(0, 0, wallHeight);
-        const [right, bottom] = project(1, 0, 13);
-        ctx.drawImage(image, left, top, right - left, bottom - top);
-      } else if (theme.window) drawWindow(ctx, image, theme.window);
-    };
+    if (!theme.window || !texture) return canvas;
     if (typeof texture === 'string') {
       const image = new Image();
-      image.addEventListener('load', () => drawBackdrop(image), { once: true });
+      image.addEventListener('load', () => drawWindow(ctx, image, theme.window), { once: true });
       image.src = texture;
-    } else if (texture) drawBackdrop(texture);
+    } else drawWindow(ctx, texture, theme.window);
     return canvas;
   }
 

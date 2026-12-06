@@ -62,11 +62,15 @@ const roomView = (() => {
     return images.get(source);
   }
 
+  function backgroundSource(background, prefix = '') {
+    return background.image ? prefix + roomRoot + 'background/' + background.image : undefined;
+  }
+
   function summary(look) {
     const world = document.createElement('span');
     world.className = 'room-summary-world';
     const background = roomData.item('background', look.background);
-    const backdrop = roomPerspective.drawRoom(background.id, roomRoot + 'background/' + background.image, .65);
+    const backdrop = roomPerspective.drawRoom(background.id, backgroundSource(background), .65);
     world.append(backdrop);
 
     const lights = [];
@@ -106,5 +110,5 @@ const roomView = (() => {
     return world;
   }
 
-  return { avatarMarkup, avatarGround, avatarBounds, avatarHeight, avatarHeightSlope, depthOrder, imageFor, summary };
+  return { avatarMarkup, avatarGround, avatarBounds, avatarHeight, avatarHeightSlope, depthOrder, imageFor, backgroundSource, summary };
 })();
