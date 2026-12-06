@@ -123,6 +123,21 @@
   background: #f0f4ff;
 }
 .daily-streak h2 { color: #334c8b; font-size: 12px; letter-spacing: -.02em; }
+.daily-streak-heading { position: relative; }
+.daily-streak.is-new-record { background: #fff4d4; border-color: #edc46e; }
+.daily-streak.is-new-record h2 { opacity: 0; }
+.daily-streak-celebration {
+  position: absolute;
+  inset: 0 auto 0 0;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: #805108;
+  font-size: 12px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+.daily-streak.is-new-record dl > div:last-child dd { color: #805108; }
 .daily-streak dl { display: flex; gap: 12px; margin: 4px 0 0; }
 .daily-streak dl > div { display: flex; gap: 3px; align-items: baseline; }
 .daily-streak dt { color: #51658a; font-size: 11px; white-space: nowrap; }
