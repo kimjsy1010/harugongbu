@@ -234,6 +234,11 @@ const labCatalog = {
     { id: 'low-tv-console', label: '낮은 TV장', home: { x: 0.856, depth: 0.208 } },
     { id: 'rattan-chair', label: '라탄 의자', home: { x: 0.145, depth: 0.52 } },
     { id: 'blue-fabric-stool', label: '블루 패브릭 스툴', home: { x: 0.355, depth: 0.89 } },
+    { id: 'clinic-exam-table', label: '병원 진찰대', home: { x: .344, depth: .237 } },
+    { id: 'clinic-swivel-stool', label: '진료실 회전 의자', home: { x: .366, depth: .513 } },
+    { id: 'clinic-sink', label: '진료실 세면대', home: { x: .810, depth: .235 } },
+    { id: 'clinic-supply-cart', label: '의료용 이동 카트', home: { x: .749, depth: .505 } },
+    { id: 'clinic-privacy-screen', label: '접이식 진료실 가림막', home: { x: .127, depth: .335 } },
   ] },
   plant: { label: "화분", items: [
     { id: 'rubber-plant', label: '고무나무 화분', image: '화분_고무나무.webp', home: { x: 0.91, depth: 0.253 } },
