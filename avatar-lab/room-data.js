@@ -5,15 +5,79 @@ const roomData = (() => {
   const avatarCategories = [...Object.keys(avatarFields), 'special'];
   const objectCategories = ['furniture', 'plant', 'pet', 'frame', 'rug', 'light'];
   const roomCategories = ['background', ...objectCategories];
-  const prices = { hair: 60, face: 35, top: 65, bottom: 55, shoes: 50, special: 100,
+  const simpleAvatarPrice = 30;
+  const prices = { hair: simpleAvatarPrice, face: simpleAvatarPrice, top: simpleAvatarPrice,
+    bottom: simpleAvatarPrice, shoes: simpleAvatarPrice, special: 100,
     background: 100, furniture: 80, plant: 35, pet: 100, frame: 45, rug: 55, light: 60 };
-  const existingPrices = {
-    hair: { "brown-bob": 0, "pigtails": 30, "bun": 30, "long-straight": 35, "side-ponytail": 35, "braided-pigtails": 35, "brown-short": 0, "sport": 30, "curly": 30, "black-middle-part": 35, "chestnut-quiff": 35, "light-brown-fringe": 35 },
-    face: { "smile": 0, "wink": 0, "big-laugh": 35, "surprised": 35, "pout": 35, "sleepy": 35, "round-button-smile": 35, "calm-almond": 35, "shy-downturned": 35, "mischievous-upturned": 35, "curious-folded-lids": 35, "freckled-grin": 35 },
-    top: { "pink": 0, "blue": 0, "ribbon-blouse": 35, "coral-cardigan": 35, "teal-polo": 35, "mustard-varsity": 35, "mint": 30, "lavender": 35, "olive-safari-shirt": 30, "navy-zip-hoodie": 40, "burgundy-rugby-shirt": 35, "denim-layered-vest": 35, "lilac-ruffle-blouse": 35, "berry-knit-vest": 35, "cream-daisy-sweatshirt": 30, "peach-sailor-blouse": 40, "ocean-striped-tee": 30, "forest-pullover": 35, "periwinkle-windbreaker": 40, "honey-plaid-shirt": 35 },
-    bottom: { "cream-shorts": 0, "navy-pleated-skirt": 35, "lavender-denim-shorts": 35, "khaki-cargo-shorts": 35, "navy-joggers": 35, "rose-button-skirt": 35, "sage-wrap-skort": 40, "butter-embroidered-shorts": 30, "sky-bow-culottes": 35, "indigo-rollup-shorts": 30, "forest-check-crops": 35, "charcoal-pleated-slacks": 40, "brick-track-pants": 35 },
-    shoes: { "pink-sneakers": 0, "blue-sneakers": 0, "cherry-mary-janes": 35, "lilac-velcro": 35, "green-high-tops": 35, "brown-boots": 35, "cream-bow-flats": 30, "cloud-rain-boots": 40, "apricot-check-slip-ons": 35, "plum-winter-boots": 35, "navy-indoor-shoes": 30, "camel-moccasins": 35, "silver-retro-runners": 35, "burgundy-hiking-shoes": 40 }
+  const tierPrices = { free: 0, detailed: 40, elaborate: 50 };
+  // The regular price applies to simple designs. Group the other items by
+  // their visible details, including patterns, cut, and layered pieces.
+  const avatarPriceTiers = {
+    hair: {
+      free: ['brown-bob', 'brown-short'],
+      detailed: [
+        'pigtails', 'bun', 'side-ponytail', 'coral-wave-bob', 'ink-high-ponytail',
+        'curly', 'chestnut-quiff', 'silver-two-block', 'teal-wavy-part',
+        'chocolate-tousled', 'burgundy-french-crop', 'ash-short-faux-hawk',
+      ],
+      elaborate: [
+        'braided-pigtails', 'lavender-double-buns', 'honey-long-waves',
+        'butter-ribbon-half-up', 'ink-single-side-braid', 'cherry-layered-hush-cut',
+        'mocha-mini-twists',
+      ],
+    },
+    face: {
+      free: ['smile', 'wink'],
+      detailed: [
+        'curious-folded-lids', 'olive-bright-grin', 'violet-mischief', 'wine-rosy-pout',
+        'dimple-crescent-eyes', 'keen-fox-features', 'bright-oval-features',
+      ],
+      elaborate: ['odd-eye-cheeky-grin', 'toothy-softfold-features'],
+    },
+    top: {
+      free: ['pink', 'blue'],
+      detailed: [
+        'ribbon-blouse', 'coral-cardigan', 'olive-safari-shirt', 'navy-zip-hoodie',
+        'burgundy-rugby-shirt', 'lilac-ruffle-blouse', 'cream-daisy-sweatshirt',
+        'ocean-striped-tee', 'forest-pullover', 'periwinkle-windbreaker',
+        'honey-plaid-shirt', 'steel-henley-raglan',
+      ],
+      elaborate: [
+        'mustard-varsity', 'denim-layered-vest', 'berry-knit-vest', 'peach-sailor-blouse',
+        'rose-tie-wrap-blouse', 'lemon-smocked-puff-blouse', 'terracotta-toggle-duffle',
+        'sage-fringed-poncho-knit', 'cocoa-cable-turtleneck',
+      ],
+    },
+    bottom: {
+      free: ['cream-shorts'],
+      detailed: [
+        'khaki-cargo-shorts', 'rose-button-skirt', 'butter-embroidered-shorts',
+        'sky-bow-culottes', 'forest-check-crops', 'brick-track-pants', 'lilac-star-skirt',
+        'strawberry-gingham-bloomers', 'sand-corduroy-pants', 'teal-patch-crops',
+        'oat-stripe-linen-pants', 'navy-curved-split-running-shorts',
+        'oatmeal-barrel-pants', 'deep-teal-bootcut-denim',
+      ],
+      elaborate: [
+        'sage-wrap-skort', 'plum-two-tier-midi-skirt', 'powder-blue-tulip-shorts',
+        'indigo-taper-carpenter-pants',
+      ],
+    },
+    shoes: {
+      free: ['pink-sneakers', 'blue-sneakers'],
+      detailed: [
+        'brown-boots', 'cream-bow-flats', 'cloud-rain-boots', 'apricot-check-slip-ons',
+        'silver-retro-runners', 'rose-lace-ankle-boots', 'charcoal-check-skate-shoes',
+        'tangerine-futsal-shoes', 'oat-shearling-slippers',
+      ],
+      elaborate: [
+        'plum-winter-boots', 'burgundy-hiking-shoes', 'lemon-daisy-tbars', 'mint-trail-sandals',
+      ],
+    },
   };
+  const avatarPrices = Object.fromEntries(Object.entries(avatarPriceTiers).map(([category, tiers]) => [
+    category,
+    new Map(Object.entries(tiers).flatMap(([tier, ids]) => ids.map(id => [id, tierPrices[tier]]))),
+  ]));
   const objects = new Map(objectCategories.flatMap(category => labCatalog[category].items.map(item => [item.id, { category, item }])));
   const item = (category, id) => Object.hasOwn(labCatalog, category) ? labCatalog[category].items.find(entry => entry.id === id) : undefined;
   const key = (category, id) => `${category}/${id}`;
@@ -22,7 +86,7 @@ const roomData = (() => {
     if (!item(category, id)) return undefined;
     if (category === 'faceShape' || (category === 'special' && id === 'none') ||
         (category === 'background' && id === 'sunny-mint-room')) return 0;
-    return existingPrices[category]?.[id] ?? prices[category];
+    return avatarPrices[category]?.get(id) ?? prices[category];
   }
 
   function inventoryRef(category, id) {
