@@ -25,6 +25,8 @@ const identityCategories = ['hair', 'face'];
 const clothingCategories = ['top', 'bottom', 'shoes'];
 const avatarItemCategories = [...identityCategories, ...clothingCategories];
 const avatarCategories = [...avatarItemCategories, 'special'];
+const faceShapes = labCatalog.faceShape.items;
+const faceShapeImages = new Map();
 const roomCategories = roomData.roomCategories;
 const categoriesByMode = {
   avatar: avatarCategories,
@@ -91,6 +93,7 @@ const categoryByMode = { avatar: 'hair', room: 'background', avatarShop: 'hair',
 let shopPreview = null;
 let shop = host.initial;
 let look = shop.look;
+let faceShapeDraft = null;
 let submittedLook = look;
 let queuedPatch = {};
 let saveInFlight = null;
@@ -392,11 +395,23 @@ function stopRoomDrag(commit) {
   if (object.model?.pet) renderPerchIndicators();
 }
 
+function preloadFaceShapes() {
+  for (const shape of faceShapes) {
+    if (faceShapeImages.has(shape.id)) continue;
+    const image = new Image();
+    image.src = AVATAR_ROOT + shape.image;
+    faceShapeImages.set(shape.id, image);
+    void image.decode().catch(() => {});
+  }
+}
+
 function renderFaceShape(view = look) {
-  const shapes = labCatalog.faceShape.items;
-  const index = shapes.findIndex(shape => shape.id === view.faceShape);
-  const shape = shapes[index];
-  faceShapeRange.value = index;
+  const index = faceShapes.findIndex(shape => shape.id === (faceShapeDraft ?? view.faceShape));
+  const shape = faceShapes[index];
+  const body = avatar.querySelector('[data-avatar-layer="body"]');
+  const source = AVATAR_ROOT + shape.image;
+  if (body.getAttribute('src') !== source) body.src = source;
+  if (faceShapeRange.valueAsNumber !== index) faceShapeRange.valueAsNumber = index;
   faceShapeRange.setAttribute('aria-valuetext', shape.label);
   if (faceShapeValue.value !== shape.label) faceShapeValue.value = shape.label;
 }
@@ -410,12 +425,13 @@ function sceneLook() {
 function renderPreview() {
   const view = sceneLook();
   const outfit = findItem('special', view.special);
-  renderFaceShape(view);
-  const avatarArt = roomView.avatarMarkup(view, '../');
+  // The face slider updates the existing body image independently.
+  const avatarArt = roomView.avatarMarkup({ ...view, faceShape: defaultLook.faceShape }, '../');
   if (avatar.dataset.renderedArt !== avatarArt) {
     avatar.innerHTML = avatarArt;
     avatar.dataset.renderedArt = avatarArt;
   }
+  renderFaceShape(view);
 
   const background = findItem('background', view.background);
   if (previewRoom?.dataset.background !== background.id) {
@@ -557,6 +573,7 @@ function renderChoices() {
   choiceTitle.textContent = label;
   choiceCount.textContent = category === 'special' ? `${items.filter(item => item.id !== 'none').length}벌` : `${items.length}개`;
   faceShapeControl.hidden = shopping || category !== 'face';
+  if (!faceShapeControl.hidden) preloadFaceShapes();
   choices.dataset.category = category;
 
   const buttons = items.map(item => {
@@ -884,12 +901,21 @@ categories.addEventListener('click', event => {
 });
 
 faceShapeRange.addEventListener('input', () => {
-  const shape = labCatalog.faceShape.items[Number(faceShapeRange.value)];
-  if (!shape || shape.id === look.faceShape) return;
-  look = { ...look, faceShape: shape.id };
+  const shape = faceShapes[faceShapeRange.valueAsNumber];
+  if (!shape) return;
+  faceShapeDraft = shape.id;
   renderFaceShape();
-  saveLook();
 });
+
+function commitFaceShape() {
+  if (faceShapeDraft === null) return;
+  look = { ...look, faceShape: faceShapeDraft };
+  faceShapeDraft = null;
+  saveLook();
+}
+
+faceShapeRange.addEventListener('change', commitFaceShape);
+faceShapeRange.addEventListener('blur', commitFaceShape);
 
 function lookWithItem(current, category, id, preview = false) {
   if (roomItemCategories.includes(category)) {
@@ -989,6 +1015,7 @@ host.listen({
   close: async () => {
     if (purchaseInFlight) return false;
     if (activeDrag) stopRoomDrag(true);
+    commitFaceShape();
     return savePending();
   }
 });
