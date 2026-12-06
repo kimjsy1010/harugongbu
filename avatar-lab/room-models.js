@@ -182,6 +182,112 @@ const roomModels = (() => {
     surface(seam, null, '#d3e3e6a1');
   }
 
+  const clinicSteel = { colors: ['#8b9ca0', '#d3dedc', '#73858a'] };
+  const clinicRubber = { colors: ['#555b67', '#78808b', '#414752'] };
+  const clinicWhite = { colors: ['#e8e5d9', '#fffaf0', '#c7ccc4'] };
+  const clinicBlue = fabric('#6b9da9', '#afd1d9', '#547f91');
+  const clinicMint = fabric('#79a999', '#b6d6bf', '#608b7f');
+  const clinicLilac = { colors: ['#a79ab9', '#d5c7e0', '#827792'] };
+
+  function clinicExamTable({ box, surface }, { left, right, back, front }) {
+    for (const depth of [back + .017, front - .036]) {
+      for (const edge of [left + .024, right - .042]) {
+        box(edge - .002, edge + .02, depth - .003, depth + .022, 0, 5, clinicRubber);
+        box(edge, edge + .018, depth, depth + .019, 4, 57, clinicSteel);
+      }
+    }
+    box(left + .024, right - .024, front - .039, front - .02, 17, 23, clinicSteel);
+    box(left, right, back, front, 50, 63, clinicWhite);
+    box(left + .005, right - .005, back + .005, front - .005, 62, 75, clinicBlue);
+    box(left + .018, right - .041, back + .018, front - .018, 75, 77, clinicWhite);
+    box(left + .025, left + .084, back + .024, front - .025, 77, 85, clinicBlue);
+    surface([[left+.012,front-.005,71], [right-.01,front-.005,71]], null, '#cde7e7');
+    surface([[left+.032,front-.025,82], [left+.076,front-.025,82]], null, '#d1e9ed');
+  }
+
+  function clinicSwivelStool({ box, cylinder, disc }, { x, back, front }) {
+    const center = (back + front) / 2;
+    for (const depth of [back + .014, front - .037]) {
+      for (const side of [x - .04, x + .027]) {
+        box(side, side + .013, depth, depth + .022, 0, 10, clinicRubber);
+      }
+    }
+    box(x - .043, x + .043, center - .012, center + .013, 7, 12, clinicSteel);
+    for (const side of [x - .035, x + .029]) box(side, side + .006, back + .028, front - .025, 8, 13, clinicSteel);
+    cylinder(x, center, .014, .021, 10, 18, clinicSteel);
+    cylinder(x, center, .008, .012, 17, 45, clinicSteel);
+    box(x + .011, x + .031, center + .007, center + .015, 39, 43, clinicRubber);
+    cylinder(x, center, .047, .067, 43, 54, clinicMint, .92);
+    disc(x, center, .038, .055, 54, '#c9e1ca');
+  }
+
+  function clinicSink({ box, disc, cylinder, surface }, { x, left, right, back, front }) {
+    const center = (back + front) / 2;
+    const cabinet = wood('#d3c3a4', '#f1e6c8', '#ae9e85');
+    box(left + .011, right - .011, back + .009, front - .009, 0, 11, clinicSteel);
+    box(left + .004, right - .004, back + .004, front - .004, 8, 79, cabinet);
+    for (const [start, end] of [[left + .012, x - .004], [x + .004, right - .012]]) {
+      box(start, end, front - .009, front - .002, 16, 69, clinicWhite);
+      box(end - .014, end - .006, front - .003, front, 43, 54, clinicSteel);
+    }
+    box(left, right, back, front, 77, 85, clinicWhite);
+    box(left, right, back, back + .013, 83, 96, clinicWhite);
+    disc(x, center + .008, .046, .042, 85, '#90a4a7');
+    disc(x, center + .008, .039, .035, 85, '#bdd4d4');
+    disc(x, center + .016, .009, .010, 85, '#758e94');
+    cylinder(x, back + .026, .009, .009, 85, 105, clinicSteel);
+    box(x - .006, x + .006, back + .026, center - .002, 102, 108, clinicSteel);
+    surface([[x+.003,back+.028,108], [x+.003,center-.005,108]], null, '#f0f5f1');
+    const soap = { colors: ['#d79587', '#efb8a1', '#b47570'] };
+    cylinder(right - .023, back + .041, .009, .013, 85, 102, soap);
+    box(right - .026, right - .017, back + .034, back + .049, 101, 108, clinicWhite);
+  }
+
+  function clinicSupplyCart({ box, cylinder, surface }, { x, left, right, back, front }) {
+    for (const y of [back + .012, front - .027]) {
+      for (const edge of [left + .012, right - .024]) box(edge, edge + .012, y, y + .018, 0, 11, clinicRubber);
+    }
+    for (const edge of [left + .008, right - .019]) {
+      box(edge, edge + .011, back + .011, back + .026, 8, 87, clinicSteel);
+    }
+    for (const z of [21, 47, 74]) {
+      box(left, right, back, front, z, z + 6, clinicMint);
+      surface([[left+.008,front,z+4], [right-.008,front,z+4]], null, '#deeee1');
+    }
+    for (const edge of [left + .008, right - .019]) {
+      box(edge, edge + .011, front - .026, front - .011, 8, 84, clinicSteel);
+    }
+    box(left + .018, x - .004, back + .018, back + .057, 80, 91, clinicWhite);
+    surface([[left+.019,back+.057,85], [x-.006,back+.057,85]], null, '#9baea9');
+    cylinder(x + .019, back + .039, .010, .013, 80, 96, clinicLilac);
+    cylinder(x + .041, back + .052, .009, .012, 80, 92, clinicWhite);
+    box(right - .011, right, back + .02, front - .02, 88, 94, clinicSteel);
+  }
+
+  function clinicPrivacyScreen({ box, surface }, { left, right, back, front }) {
+    const span = (right - left - .022) / 3;
+    const rails = [left + .011, left + .011 + span, right - .011 - span, right - .011];
+    const depths = [front - .042, back + .034, front - .042, back + .034];
+    const panels = ['#cdbce2', '#baa9d1', '#cdbce2'];
+    for (const edge of [rails[0], rails[3]]) {
+      box(edge - .006, edge + .006, back + .008, front - .008, 7, 13, clinicSteel);
+      box(edge - .008, edge + .008, back + .01, back + .029, 0, 9, clinicRubber);
+      box(edge - .008, edge + .008, front - .029, front - .01, 0, 9, clinicRubber);
+    }
+    panels.forEach((color, i) => {
+      const x0 = rails[i], x1 = rails[i + 1], d0 = depths[i], d1 = depths[i + 1];
+      surface([[x0,d0,25], [x1,d1,25], [x1,d1,147], [x0,d0,147]], color, '#81758f');
+      surface([[x0,d0,35], [x1,d1,35]], null, '#f2e6f5');
+      surface([[x0,d0,132], [x1,d1,132]], null, '#f2e6f5');
+      for (const offset of [.25, .50, .75]) {
+        const x = x0 + (x1 - x0) * offset;
+        const y = d0 + (d1 - d0) * offset;
+        surface([[x,y,38], [x,y,129]], null, '#8975a54f');
+      }
+    });
+    rails.forEach((x, i) => box(x - .004, x + .004, depths[i] - .004, depths[i] + .004, 10, 151, clinicSteel));
+  }
+
   function plant({ box, cylinder, disc, sprite, surface }, {x, back, front}, design) {
     const center = (back + front) / 2;
     const { radius, potDepth, potHeight, palette, crop, leafWidth, height,
@@ -567,6 +673,11 @@ const roomModels = (() => {
       width: .104, depth: .176, height: 48, shadow: { width: .079, depth: .123 }, paint: fabricStool,
       perch: { elevation: 47, radiusX: .048, radiusDepth: .082, depthOffset: .088, ellipse: true },
     },
+    'clinic-exam-table': { width: .248, depth: .148, height: 85, paint: clinicExamTable },
+    'clinic-swivel-stool': { width: .099, depth: .149, height: 54, paint: clinicSwivelStool },
+    'clinic-sink': { width: .168, depth: .128, height: 109, squareShadow: true, paint: clinicSink },
+    'clinic-supply-cart': { width: .122, depth: .124, height: 97, paint: clinicSupplyCart },
+    'clinic-privacy-screen': { width: .194, depth: .118, height: 152, paint: clinicPrivacyScreen },
     'rubber-plant': { width: rubber.leafWidth, depth: .125, height: rubber.height, usesImage: true,
       footprint: { width: .082, depth: .118 }, paint: (painter, point) => plant(painter, point, rubber) },
     'jade-plant': { width: jade.leafWidth, depth: .09, height: jade.height, usesImage: true,
