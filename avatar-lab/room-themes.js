@@ -73,4 +73,9 @@ const roomThemes = {
       frame: { corner: 38, outer: '#163b4e', rim: '#91c9cc', inner: '#567d93' }
     }
   },
+  'hospital-exam-room': {
+    outside: ['#f4f7f5', '#e7eeec'], walls: ['#f6efdf', '#eee8d7', '#edf1e6', '#dee9e2'],
+    trim: ['#bcdad2', '#c7ded5', '#b3cec7'], floor: ['#e3e9e4', '#f1f2e9'],
+    floorEdge: '#adc5c3', tiles: true, backWallArt: true
+  },
 };
