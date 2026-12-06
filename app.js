@@ -3,6 +3,7 @@
 const firebaseConfig = window.haruFirebaseConfig || {};
 const VERSION='13.4.0';
 const app=document.querySelector('#app'),nav=document.querySelector('#nav'),dialog=document.querySelector('#dialog');
+const parentPinDialog = document.querySelector('#parent-pin-dialog');
 const miniroomWindow = document.querySelector('#miniroom-window');
 const miniroomTitle = miniroomWindow.querySelector('#miniroom-title');
 const miniroomStars = miniroomWindow.querySelector('#miniroom-stars');
@@ -10,6 +11,12 @@ const miniroomStudio = miniroomWindow.querySelector('#miniroom-studio');
 const roomThumbnails = new Map();
 let activeRoom = null;
 const KEY='harugongbu-demo-v1';
+const INITIAL_PARENT_PIN = '1234';
+// Reserve a document outside the date-prefixed completion keys under the existing account rules.
+const PARENT_PIN_DOC_ID = '_parent-access';
+const PARENT_VIEWS = new Set(['admin', 'plans']);
+const PARENT_ACTIONS = new Set(['plans', 'add-child', 'edit-child', 'delete-child', 'add-task', 'edit-task', 'delete-task', 'change-parent-pin']);
+let parentUnlocked = false;
 const DAYS=['월','화','수','목','금','토','일'];
 const PHOTO_MAX=200000;
 const STARS_PER_TASK=1;
@@ -50,7 +57,17 @@ function count(childId,dates){let total=0,complete=0;for(const date of dates){fo
 function bar(pct){return `<div class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}" aria-label="학습 달성률"><span style="width:${pct}%"></span></div>`;}
 function selectedChild(){return state.children.find(c=>c.id===state.childId);}
 function resetDate(){state.date=today();state.month=state.date.slice(0,7);}
-function setView(view,childId=null){closeMiniroom();state.view=view;state.childId=childId;if(view==='child')resetDate();render();window.scrollTo(0,0);}
+function setView(view, childId = null) {
+  if (PARENT_VIEWS.has(view)) {
+    if (!parentUnlocked) return;
+  } else lockParentAccess();
+  closeMiniroom();
+  state.view = view;
+  state.childId = childId;
+  if (view === 'child') resetDate();
+  render();
+  window.scrollTo(0, 0);
+}
 function selectDate(s){state.date=s;state.month=s.slice(0,7);render();}
 function monthShift(n){const [y,m]=state.month.split('-').map(Number);let d=new Date(y,m-1+n,1,12);const targetMonth=dateKey(d).slice(0,7);const max=new Date(d.getFullYear(),d.getMonth()+1,0).getDate();d.setDate(Math.min(parse(state.date).getDate(),max));state.month=targetMonth;state.date=dateKey(d);render();}
 function demoSeed(){const w=monday(today()),start=shift(w,-21);const children=[{id:'demo-first',name:'첫째',grade:'초등학교 3학년',photo:'',avatarType:'girl'},{id:'demo-second',name:'둘째',grade:'초등학교 1학년',photo:'',avatarType:'boy'}];const tasks=[{id:'d1',childId:children[0].id,subject:'수학',title:'연산 문제집 2쪽',days:[0,1,2,3,4],order:1},{id:'d2',childId:children[0].id,subject:'영어',title:'영어 단어 10개',days:[0,1,2,3,4,5,6],order:2},{id:'d3',childId:children[0].id,subject:'독서',title:'책 20쪽 읽기',days:[0,1,2,3,4,5,6],order:3},{id:'d4',childId:children[0].id,subject:'한자',title:'한자 5개 복습',days:[1,3,5],order:4},{id:'d5',childId:children[1].id,subject:'수학',title:'덧셈 문제 10개',days:[0,1,2,3,4],order:1},{id:'d6',childId:children[1].id,subject:'국어',title:'책 소리 내어 읽기',days:[0,1,2,3,4,5,6],order:2}].map(t=>({...t,type:'repeat',start,end:''}));tasks.push({id:'d7',childId:children[0].id,subject:'학교',title:'수학 단원평가 준비',type:'once',date:shift(w,3),order:5});const checks={};for(let i=-7;i<7;i++){let date=shift(w,i);if(date>today())continue;for(let j=0;j<tasks.length;j++){const t=tasks[j];if(applies(t,date)&&((i+j+20)%5!==0)&&!(date===today()&&j%2===0))checks[keyFor(t.id,date)]={taskId:t.id,childId:t.childId,date};}}return{children,tasks,checks};}
@@ -68,11 +85,134 @@ function mutateDemo(change) {
   };
   return navigator.locks ? navigator.locks.request(KEY, commit) : commit();
 }
-function startDemo(){if(state.mode==='cloud')return;unsubscribe();Object.assign(state,loadDemo(),{mode:'demo',view:'home',childId:null});render();}
+function startDemo(){if(state.mode==='cloud')return;unsubscribe();lockParentAccess();Object.assign(state,loadDemo(),{mode:'demo',view:'home',childId:null});render();}
 function unsubscribe(){unsubs.forEach(fn=>fn());unsubs=[];}
-function clearData(){state.children=[];state.tasks=[];state.checks={};state.childId=null;roomThumbnails.clear();}
+function clearData(){lockParentAccess();state.children=[];state.tasks=[];state.checks={};state.childId=null;roomThumbnails.clear();}
 function cloudPath(collection,id){return fb.doc(fb.db,'users',user.uid,collection,id);}
-async function initFirebase(){if(!configured){authReady=true;render();return;}try{const [a,b,c]=await Promise.all(['app','auth','firestore'].map(s=>import(`https://www.gstatic.com/firebasejs/${VERSION}/firebase-${s}.js`)));const fapp=a.initializeApp(firebaseConfig);fb={...b,...c,auth:b.getAuth(fapp),db:c.getFirestore(fapp)};b.onAuthStateChanged(fb.auth,async u=>{authReady=true;if(!u){if(state.mode==='cloud'){unsubscribe();clearData();state.mode=null;state.view='login';}user=null;render();return;}unsubscribe();user=u;clearData();state.mode='cloud';state.view='loading';render();const seen=new Set();const ready=col=>{seen.add(col);if(seen.size===3&&state.view==='loading'){state.view='home';}render();};const onError=err=>{console.error(err);notify('데이터를 불러오지 못했어요. Firestore 설정을 확인하세요.');if(state.view==='loading'){state.view='home';render();}};for(const col of ['children','tasks','checks']){const ref=c.collection(fb.db,'users',u.uid,col);unsubs.push(c.onSnapshot(ref,snap=>{if(user?.uid!==u.uid)return;const data=snap.docs.map(d=>({...d.data(),id:d.id}));state[col]=col==='checks'?Object.fromEntries(data.map(x=>[x.id,x])):data;ready(col);},onError));}});}catch(err){console.error(err);authReady=true;notify('Firebase 연결에 실패했습니다. 설정을 확인하세요.');render();}}
+function lockParentAccess() {
+  parentUnlocked = false;
+  if (parentPinDialog.open) parentPinDialog.close();
+}
+
+function hex(bytes) {
+  return Array.from(bytes, byte => byte.toString(16).padStart(2, '0')).join('');
+}
+
+async function parentPinDigest(pin, salt) {
+  const encoder = new TextEncoder();
+  const key = await crypto.subtle.importKey('raw', encoder.encode(pin), 'PBKDF2', false, ['deriveBits']);
+  const bits = await crypto.subtle.deriveBits({
+    name: 'PBKDF2', salt: encoder.encode(salt), iterations: 150000, hash: 'SHA-256'
+  }, key, 256);
+  return hex(new Uint8Array(bits));
+}
+
+async function matchesParentPin(pin, stored) {
+  if (stored === undefined) return pin === INITIAL_PARENT_PIN;
+  if (!/^[a-f0-9]{32}$/.test(stored?.salt) || !/^[a-f0-9]{64}$/.test(stored?.digest)) {
+    throw new Error('Invalid parent PIN verifier');
+  }
+  return await parentPinDigest(pin, stored.salt) === stored.digest;
+}
+
+async function readParentPin(ref) {
+  if (!ref) return loadDemo().parentPin;
+  return (await fb.getDocFromServer(ref)).data();
+}
+
+function replaceParentPin(ref, previous, next) {
+  const unchanged = current => current?.salt === previous?.salt && current?.digest === previous?.digest;
+  if (!ref) {
+    return mutateDemo(data => {
+      if (!unchanged(data.parentPin)) return false;
+      data.parentPin = next;
+      return true;
+    });
+  }
+  return fb.runTransaction(fb.db, async transaction => {
+    if (!unchanged((await transaction.get(ref)).data())) return false;
+    transaction.set(ref, next);
+    return true;
+  });
+}
+
+function requestParentAccess() {
+  if (!state.mode || state.view === 'loading') return;
+  if (parentUnlocked) setView('admin');
+  else showParentPinDialog();
+}
+
+function showParentPinDialog(changing = false) {
+  if (parentPinDialog.open || dialog.open || (changing && !parentUnlocked)) return;
+  const mode = state.mode;
+  const account = user?.uid;
+  const ref = mode === 'cloud' ? cloudPath('checks', PARENT_PIN_DOC_ID) : null;
+  const pinField = (name, label) => `<label class="field"><span>${label}</span>
+    <input name="${name}" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4"
+      required autocomplete="off" aria-describedby="parent-pin-status"></label>`;
+  parentPinDialog.innerHTML = `<form novalidate>
+    <h2 id="parent-pin-title">${changing ? '부모 관리 PIN 변경' : '부모 관리 PIN 입력'}</h2>
+    ${pinField('current', changing ? '현재 PIN' : 'PIN 4자리')}
+    ${changing ? pinField('next', '새 PIN 4자리') + pinField('repeat', '새 PIN 다시 입력') : ''}
+    <p id="parent-pin-status" class="profile-status" role="status"></p>
+    <div class="form-actions">
+      <button type="button" class="btn" data-action="close-parent-pin">취소</button>
+      <button type="submit" class="btn primary">${changing ? '저장' : '들어가기'}</button>
+    </div>
+  </form>`;
+  const form = parentPinDialog.querySelector('form');
+  const status = form.querySelector('[role="status"]');
+  const submit = form.querySelector('[type="submit"]');
+  const current = form.elements.current;
+  const isCurrent = () => parentPinDialog.open && parentPinDialog.contains(form) && state.mode === mode && user?.uid === account;
+  function message(text, error = false) {
+    status.textContent = text;
+    status.classList.toggle('error', error);
+  }
+  form.addEventListener('submit', async event => {
+    event.preventDefault();
+    if (submit.disabled || !isCurrent() || (changing && !parentUnlocked)) return;
+    const pin = current.value;
+    const next = form.elements.next?.value;
+    if (!/^[0-9]{4}$/.test(pin) || (changing && !/^[0-9]{4}$/.test(next))) {
+      return message('PIN은 숫자 4자리로 입력해 주세요.', true);
+    }
+    if (changing && next !== form.elements.repeat.value) return message('새 PIN을 똑같이 한 번 더 입력해 주세요.', true);
+    submit.disabled = true;
+    message(changing ? 'PIN을 저장하는 중…' : 'PIN을 확인하는 중…');
+    try {
+      const stored = await readParentPin(ref);
+      const matches = await matchesParentPin(pin, stored);
+      if (!isCurrent()) return;
+      if (!matches) {
+        current.select();
+        return message('PIN이 맞지 않아요. 다시 입력해 주세요.', true);
+      }
+      if (changing) {
+        const salt = hex(crypto.getRandomValues(new Uint8Array(16)));
+        const digest = await parentPinDigest(next, salt);
+        if (!isCurrent()) return;
+        const saved = await replaceParentPin(ref, stored, { salt, digest });
+        if (!isCurrent()) return;
+        if (!saved) return message('다른 기기에서 PIN이 바뀌었어요. 새로 확인해 주세요.', true);
+        parentPinDialog.close();
+        notify('부모 관리 PIN을 바꿨어요.');
+        return;
+      }
+      parentUnlocked = true;
+      parentPinDialog.close();
+      setView('admin');
+    } catch (error) {
+      console.error(error);
+      if (isCurrent()) message('PIN을 확인하거나 저장할 수 없어요. 잠시 후 다시 시도해 주세요.', true);
+    } finally {
+      if (isCurrent()) submit.disabled = false;
+    }
+  });
+  parentPinDialog.showModal();
+  current.focus();
+}
+async function initFirebase(){if(!configured){authReady=true;render();return;}try{const [a,b,c]=await Promise.all(['app','auth','firestore'].map(s=>import(`https://www.gstatic.com/firebasejs/${VERSION}/firebase-${s}.js`)));const fapp=a.initializeApp(firebaseConfig);fb={...b,...c,auth:b.getAuth(fapp),db:c.getFirestore(fapp)};b.onAuthStateChanged(fb.auth,async u=>{authReady=true;if(!u){if(state.mode==='cloud'){unsubscribe();clearData();state.mode=null;state.view='login';}user=null;render();return;}unsubscribe();user=u;clearData();state.mode='cloud';state.view='loading';render();const seen=new Set();const ready=col=>{seen.add(col);if(seen.size===3&&state.view==='loading'){state.view='home';}render();};const onError=err=>{console.error(err);notify('데이터를 불러오지 못했어요. Firestore 설정을 확인하세요.');if(state.view==='loading'){state.view='home';render();}};for(const col of ['children','tasks','checks']){const ref=c.collection(fb.db,'users',u.uid,col);unsubs.push(c.onSnapshot(ref,snap=>{if(user?.uid!==u.uid)return;const data=snap.docs.filter(d=>col!=='checks'||d.id!==PARENT_PIN_DOC_ID).map(d=>({...d.data(),id:d.id}));state[col]=col==='checks'?Object.fromEntries(data.map(x=>[x.id,x])):data;ready(col);},onError));}});}catch(err){console.error(err);authReady=true;notify('Firebase 연결에 실패했습니다. 설정을 확인하세요.');render();}}
 async function googleLogin(){if(!fb){notify('Firebase 웹 앱 설정이 필요합니다.');return;}try{await fb.signInWithPopup(fb.auth,new fb.GoogleAuthProvider());}catch(err){console.error(err);notify('Google 로그인 실패: '+(err.code||'설정을 확인하세요.'));}}
 async function logout(){unsubscribe();if(state.mode==='cloud'&&fb){try{await fb.signOut(fb.auth);}catch(err){notify('로그아웃 실패');return;}}clearData();state.mode=null;state.view='login';render();}
 async function put(collection, item) {
@@ -347,7 +487,7 @@ function renderChild(){
    : `주간 계획을 모두 달성하면 <strong>보너스 별 ${WEEKLY_BONUS_STARS}개</strong>를 더 받을 수 있어요.`;
  app.innerHTML=`<div class="wrap"><button class="back" data-action="home">← 홈으로</button><div class="child-heading room-heading">${profileImage(c, 'avatar')}<div class="room-title"><h1 tabindex="-1">${e(c.name)}의 공부방</h1><p>${e(c.grade||'나의 학습 계획')} · 오늘 할 공부를 하나씩 체크해요.</p></div><div class="room-actions">${starBadge(c)}</div></div><div class="study-room-top">${renderDaily(c)}${renderRoomPanel(c)}</div><div class="top-grid">${renderCalendar(c)}<section class="panel week-metrics"><div><div class="panel-head"><h2>주간 학습 현황</h2></div><small>${shortDate(dates[0])} ~ ${shortDate(dates[6])} · 월~일</small><div class="big-stat">${n.total?n.pct+'%':'–'}</div><strong>주간 계획 달성률</strong>${bar(n.pct)}<p class="summary-note">${n.total?(n.complete===n.total?'모든 공부를 완료했어요!':`선택한 주의 전체 계획 ${n.total}개 중 ${n.complete}개 완료했어요.`):'선택한 주에는 등록된 공부가 없어요.'}</p><p class="summary-note">${weeklyBonusNote}</p></div><div class="stats"><div class="stat"><strong>${n.complete}</strong><small>완료</small></div><div class="stat"><strong>${n.total}</strong><small>전체 계획</small></div><div class="stat"><strong>${n.total-n.complete}</strong><small>남은 계획</small></div></div></section></div><section class="panel week-panel"><div class="panel-head"><div><h2>주간 학습 대시보드</h2><p>한 주의 공부 기록을 확인해요. 완료 체크는 오늘의 공부에서만 할 수 있어요.</p></div><div class="week-nav"><button class="arrow" data-action="week" data-n="-7" aria-label="이전 주">‹</button><strong>${shortDate(dates[0])} ~ ${shortDate(dates[6])}</strong><button class="arrow" data-action="week" data-n="7" aria-label="다음 주">›</button></div></div>${rows.length?`<div class="table-scroll"><table class="week-table"><thead><tr><th>학습 과제</th>${dates.map((d,i)=>`<th class="${d===state.date?'selected-col':''}"><button class="day-header" data-action="date" data-date="${d}">${DAYS[i]}<small>${shortDate(d)}</small></button></th>`).join('')}</tr></thead><tbody>${rows.map(t=>`<tr><td><span class="subject">${e(t.subject)}</span><span class="task-name">${e(t.title)}</span></td>${dates.map(d=>`<td class="${d===state.date?'selected-col':''}">${weekStatus(t,d)}</td>`).join('')}</tr>`).join('')}<tr class="foot-row"><td>일일 달성 현황</td>${dates.map(d=>{let x=count(c.id,[d]);return `<td class="${d===state.date?'selected-col':''}">${x.total?`${x.complete}/${x.total}`:'–'}</td>`;}).join('')}</tr></tbody></table></div><div class="legend"><span>✓ 완료</span><span>미완료: 공부하지 않은 계획</span><span>예정: 미래 계획</span><span>– 계획 없음</span></div>`:'<div class="empty">이 주의 학습 계획이 없어요.</div>'}</section></div>`;
 }
-function renderAdmin(){app.innerHTML=`<div class="wrap"><button class="back" data-action="home">← 홈으로</button><div class="intro"><h1>부모 관리자</h1><p>아이를 등록하고, 반복하거나 특정 날짜에 할 공부를 설정해요.</p></div><section class="panel"><div class="panel-head"><h2>등록된 아동</h2><button class="btn primary" data-action="add-child">+ 아동 추가</button></div>${state.children.map(c=>`<div class="admin-card"><div class="admin-child">${profileImage(c, 'avatar')}<div><h3>${e(c.name)}</h3><small>${e(c.grade||'학년 미설정')}</small></div></div><div class="actions"><button class="btn tiny ghost" data-action="plans" data-id="${e(c.id)}">학습 계획 관리</button><button class="btn tiny" data-action="edit-child" data-id="${e(c.id)}">정보 수정</button><button class="btn tiny danger" data-action="delete-child" data-id="${e(c.id)}">삭제</button></div></div>`).join('')||'<div class="empty">등록된 아동이 없습니다.</div>'}</section></div>`;}
+function renderAdmin(){app.innerHTML=`<div class="wrap"><button class="back" data-action="home">← 홈으로</button><div class="intro"><h1>부모 관리자</h1><p>아이를 등록하고, 반복하거나 특정 날짜에 할 공부를 설정해요.</p></div><section class="panel"><div class="panel-head"><h2>등록된 아동</h2><div class="actions"><button class="btn" data-action="change-parent-pin">PIN 변경</button><button class="btn primary" data-action="add-child">+ 아동 추가</button></div></div>${state.children.map(c=>`<div class="admin-card"><div class="admin-child">${profileImage(c, 'avatar')}<div><h3>${e(c.name)}</h3><small>${e(c.grade||'학년 미설정')}</small></div></div><div class="actions"><button class="btn tiny ghost" data-action="plans" data-id="${e(c.id)}">학습 계획 관리</button><button class="btn tiny" data-action="edit-child" data-id="${e(c.id)}">정보 수정</button><button class="btn tiny danger" data-action="delete-child" data-id="${e(c.id)}">삭제</button></div></div>`).join('')||'<div class="empty">등록된 아동이 없습니다.</div>'}</section></div>`;}
 function renderPlans(){let c=selectedChild(),repeat=state.tasks.filter(t=>t.childId===c.id&&t.type==='repeat').sort(sortTasks),once=state.tasks.filter(t=>t.childId===c.id&&t.type==='once').sort((a,b)=>a.date.localeCompare(b.date));app.innerHTML=`<div class="wrap"><button class="back" data-action="admin">← 부모 관리자</button><div class="child-heading">${profileImage(c, 'avatar')}<div><h1>${e(c.name)}의 학습 계획</h1><p>반복 과제와 일회성 과제를 관리해요.</p></div></div><div class="notice">과제를 수정하면 과거 달력에도 변경된 계획이 반영될 수 있습니다. 완료 기록은 과제 ID에 연결되어 저장됩니다.</div><section class="panel"><div class="panel-head"><h2>요일별 반복 과제</h2><button class="btn primary" data-action="add-task" data-type="repeat">+ 과제 추가</button></div>${repeat.length?`<div class="table-scroll"><table class="plan-table"><thead><tr><th>학습 과제</th>${DAYS.map(d=>`<th>${d}</th>`).join('')}<th>관리</th></tr></thead><tbody>${repeat.map(t=>`<tr><td><span class="subject">${e(t.subject)}</span><strong>${e(t.title)}</strong><div><small>${e(t.start)} ~ ${e(t.end||'계속')}</small></div></td>${DAYS.map((_,i)=>`<td>${t.days.includes(i)?'<span class="plan-mark">●</span>':'–'}</td>`).join('')}<td><div class="actions"><button class="btn tiny" data-action="edit-task" data-id="${e(t.id)}">수정</button><button class="btn tiny danger" data-action="delete-task" data-id="${e(t.id)}">삭제</button></div></td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">반복 과제가 없습니다.</div>'}</section><section class="panel"><div class="panel-head"><h2>특정 날짜 과제</h2><button class="btn primary" data-action="add-task" data-type="once">+ 과제 추가</button></div>${once.map(t=>`<div class="one-time"><div><small>${e(t.date)} · ${e(t.subject)}</small><h3>${e(t.title)}</h3></div><div class="actions"><button class="btn tiny" data-action="edit-task" data-id="${e(t.id)}">수정</button><button class="btn tiny danger" data-action="delete-task" data-id="${e(t.id)}">삭제</button></div></div>`).join('')||'<div class="empty">특정 날짜에 등록한 과제가 없습니다.</div>'}</section></div>`;}
 function validPhoto(value){return typeof value==='string'&&value.length<=PHOTO_MAX&&/^data:image\/(webp|jpeg|png);base64,[A-Za-z0-9+/=]+$/.test(value);}
 const layeredProfileTypes = ['girl', 'boy'];
@@ -662,7 +802,41 @@ async function deleteChild(id) {
     notify('삭제 중 오류가 발생했습니다.');
   }
 }
-document.addEventListener('click',async ev=>{const b=ev.target.closest('[data-action]');if(!b||b.disabled)return;const {action,id,date,n,type}=b.dataset;switch(action){case'home':if(state.mode)setView('home');break;case'admin':if(state.mode)setView('admin');break;case'child':setView('child',id);break;case'plans':setView('plans',id);break;case'demo':startDemo();break;case'google':await googleLogin();break;case'logout':await logout();break;case'date':selectDate(date);break;case'month':monthShift(Number(n));break;case'week':selectDate(shift(state.date,Number(n)));break;case'today':selectDate(today());break;case'toggle':await toggle(id,date);break;case'add-child':childDialog();break;case'edit-child':childDialog(id);break;case'enter-miniroom':openMiniroom();break;case'close-miniroom':await requestRoomClose();break;case'delete-child':await deleteChild(id);break;case'add-task':taskDialog(null,type);break;case'edit-task':taskDialog(id);break;case'delete-task':await deleteTask(id);break;case'close':dialog.close();break;}});
+parentPinDialog.addEventListener('close', () => {
+  if (!parentPinDialog.open) parentPinDialog.replaceChildren();
+});
+
+document.addEventListener('click', async event => {
+  const button = event.target.closest('[data-action]');
+  if (!button || button.disabled) return;
+  const { action, id, date, n, type } = button.dataset;
+  if (PARENT_ACTIONS.has(action) && !parentUnlocked) return;
+  switch (action) {
+    case 'home': if (state.mode) setView('home'); break;
+    case 'admin': requestParentAccess(); break;
+    case 'change-parent-pin': showParentPinDialog(true); break;
+    case 'close-parent-pin': parentPinDialog.close(); break;
+    case 'child': setView('child', id); break;
+    case 'plans': setView('plans', id); break;
+    case 'demo': startDemo(); break;
+    case 'google': await googleLogin(); break;
+    case 'logout': await logout(); break;
+    case 'date': selectDate(date); break;
+    case 'month': monthShift(Number(n)); break;
+    case 'week': selectDate(shift(state.date, Number(n))); break;
+    case 'today': selectDate(today()); break;
+    case 'toggle': await toggle(id, date); break;
+    case 'add-child': childDialog(); break;
+    case 'edit-child': childDialog(id); break;
+    case 'enter-miniroom': openMiniroom(); break;
+    case 'close-miniroom': await requestRoomClose(); break;
+    case 'delete-child': await deleteChild(id); break;
+    case 'add-task': taskDialog(null, type); break;
+    case 'edit-task': taskDialog(id); break;
+    case 'delete-task': await deleteTask(id); break;
+    case 'close': dialog.close(); break;
+  }
+});
 miniroomWindow.addEventListener('cancel', event => {
   event.preventDefault();
   void requestRoomClose();
