@@ -57,9 +57,8 @@ const roomPerspective = (() => {
     const x = clamp(position.x, minX, maxX);
     const elevation = clamp(position.elevation, minElevation, maxElevation);
     const bounded = { x, elevation };
-    if (!background) return bounded;
-
-    const window = roomThemes[background].window;
+    const window = roomThemes[background]?.window;
+    if (!window) return bounded;
     const clearance = (window.frame ? windowFramePad : 0) + 6;
     const wallWidth = floorWidth * backScale;
     const left = window.x - clearance / wallWidth - halfWidth;
@@ -259,11 +258,18 @@ const roomPerspective = (() => {
       surface(ctx, [map(0,wallHeight), map(1,wallHeight)], null, '#fff7ed80');
     });
 
+    const drawBackdrop = image => {
+      if (theme.backWallArt) {
+        const [left, top] = project(0, 0, wallHeight);
+        const [right, bottom] = project(1, 0, 13);
+        ctx.drawImage(image, left, top, right - left, bottom - top);
+      } else if (theme.window) drawWindow(ctx, image, theme.window);
+    };
     if (typeof texture === 'string') {
       const image = new Image();
-      image.addEventListener('load', () => drawWindow(ctx, image, theme.window), { once: true });
+      image.addEventListener('load', () => drawBackdrop(image), { once: true });
       image.src = texture;
-    } else if (texture) drawWindow(ctx, texture, theme.window);
+    } else if (texture) drawBackdrop(texture);
     return canvas;
   }
 
