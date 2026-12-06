@@ -54,6 +54,32 @@ function done(taskId,date){return isComplete(state.checks[keyFor(taskId,date)]);
 function starTotal(child){return Number.isSafeInteger(child?.stars)?child.stars:0;}
 function starBalance(child){return Math.max(0,starTotal(child));}
 function count(childId,dates){let total=0,complete=0;for(const date of dates){for(const t of tasksFor(childId,date)){total++;if(done(t.id,date))complete++;}}return {total,complete,pct:total?Math.round(complete/total*100):0};}
+function dailyPlanStreak(child, todayKey = today()) {
+  const plan = state.tasks.filter(task => task.childId === child.id);
+  const knownDate = day => /^\d{4}-\d{2}-\d{2}$/.test(day) && day <= todayKey;
+  const recordedDays = new Set(Object.values(state.checks)
+    .filter(check => check.childId === child.id && knownDate(check.date))
+    .map(check => check.date));
+  // A reward already recorded for a past day can outlive an edited or deleted task.
+  const awardedDays = new Set(Object.entries(child.dailyBonuses ?? {})
+    .filter(([day, award]) => award && day < todayKey && knownDate(day))
+    .map(([day]) => day));
+  const first = [...recordedDays, ...awardedDays].sort()[0];
+  let current = 0;
+  let best = 0;
+  if (!first) return { current, best };
+
+  for (let day = first; day <= todayKey; day = shift(day, 1)) {
+    const tasks = plan.filter(task => applies(task, day));
+    if (awardedDays.has(day) || (tasks.length && tasks.every(task => done(task.id, day)))) {
+      current++;
+      best = Math.max(best, current);
+    } else if (day < todayKey && (tasks.length || recordedDays.has(day))) {
+      current = 0;
+    }
+  }
+  return { current, best };
+}
 function bar(pct){return `<div class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}" aria-label="학습 달성률"><span style="width:${pct}%"></span></div>`;}
 function selectedChild(){return state.children.find(c=>c.id===state.childId);}
 function resetDate(){state.date=today();state.month=state.date.slice(0,7);}
@@ -479,13 +505,21 @@ function weekStatus(t,d){
  if(done(t.id,d))return '<span class="week-status complete" aria-label="완료" title="완료">✓</span>';
  return d>today()?'<span class="week-status planned" aria-label="예정">예정</span>':'<span class="week-status pending" aria-label="미완료">미완료</span>';
 }
+function dailyStreakCard(child) {
+  const { current, best } = dailyPlanStreak(child);
+  return `<section class="daily-streak" aria-labelledby="daily-streak-title">
+    <h2 id="daily-streak-title">하루 계획 연속 달성</h2>
+    <dl><div><dt>현재 기록</dt><dd>${current}일</dd></div>
+      <div><dt>최고 기록</dt><dd>${best}일</dd></div></dl>
+  </section>`;
+}
 function renderChild(){
  const c=selectedChild(),dates=week(state.date),n=count(c.id,dates),rows=state.tasks.filter(t=>t.childId===c.id&&dates.some(d=>applies(t,d))).sort(sortTasks);
  const weeklyBonus = weeklyBonusAmount(c, dates[0]);
  const weeklyBonusNote = weeklyBonus
    ? `주간 보너스 별 <strong>${weeklyBonus}개</strong>를 받았어요! ★`
    : `주간 계획을 모두 달성하면 <strong>보너스 별 ${WEEKLY_BONUS_STARS}개</strong>를 더 받을 수 있어요.`;
- app.innerHTML=`<div class="wrap"><button class="back" data-action="home">← 홈으로</button><div class="child-heading room-heading">${profileImage(c, 'avatar')}<div class="room-title"><h1 tabindex="-1">${e(c.name)}의 공부방</h1><p>${e(c.grade||'나의 학습 계획')} · 오늘 할 공부를 하나씩 체크해요.</p></div><div class="room-actions">${starBadge(c)}</div></div><div class="study-room-top">${renderDaily(c)}${renderRoomPanel(c)}</div><div class="top-grid">${renderCalendar(c)}<section class="panel week-metrics"><div><div class="panel-head"><h2>주간 학습 현황</h2></div><small>${shortDate(dates[0])} ~ ${shortDate(dates[6])} · 월~일</small><div class="big-stat">${n.total?n.pct+'%':'–'}</div><strong>주간 계획 달성률</strong>${bar(n.pct)}<p class="summary-note">${n.total?(n.complete===n.total?'모든 공부를 완료했어요!':`선택한 주의 전체 계획 ${n.total}개 중 ${n.complete}개 완료했어요.`):'선택한 주에는 등록된 공부가 없어요.'}</p><p class="summary-note">${weeklyBonusNote}</p></div><div class="stats"><div class="stat"><strong>${n.complete}</strong><small>완료</small></div><div class="stat"><strong>${n.total}</strong><small>전체 계획</small></div><div class="stat"><strong>${n.total-n.complete}</strong><small>남은 계획</small></div></div></section></div><section class="panel week-panel"><div class="panel-head"><div><h2>주간 학습 대시보드</h2><p>한 주의 공부 기록을 확인해요. 완료 체크는 오늘의 공부에서만 할 수 있어요.</p></div><div class="week-nav"><button class="arrow" data-action="week" data-n="-7" aria-label="이전 주">‹</button><strong>${shortDate(dates[0])} ~ ${shortDate(dates[6])}</strong><button class="arrow" data-action="week" data-n="7" aria-label="다음 주">›</button></div></div>${rows.length?`<div class="table-scroll"><table class="week-table"><thead><tr><th>학습 과제</th>${dates.map((d,i)=>`<th class="${d===state.date?'selected-col':''}"><button class="day-header" data-action="date" data-date="${d}">${DAYS[i]}<small>${shortDate(d)}</small></button></th>`).join('')}</tr></thead><tbody>${rows.map(t=>`<tr><td><span class="subject">${e(t.subject)}</span><span class="task-name">${e(t.title)}</span></td>${dates.map(d=>`<td class="${d===state.date?'selected-col':''}">${weekStatus(t,d)}</td>`).join('')}</tr>`).join('')}<tr class="foot-row"><td>일일 달성 현황</td>${dates.map(d=>{let x=count(c.id,[d]);return `<td class="${d===state.date?'selected-col':''}">${x.total?`${x.complete}/${x.total}`:'–'}</td>`;}).join('')}</tr></tbody></table></div><div class="legend"><span>✓ 완료</span><span>미완료: 공부하지 않은 계획</span><span>예정: 미래 계획</span><span>– 계획 없음</span></div>`:'<div class="empty">이 주의 학습 계획이 없어요.</div>'}</section></div>`;
+ app.innerHTML=`<div class="wrap"><button class="back" data-action="home">← 홈으로</button><div class="child-heading room-heading">${profileImage(c, 'avatar')}<div class="room-title"><h1 tabindex="-1">${e(c.name)}의 공부방</h1><p>${e(c.grade||'나의 학습 계획')} · 오늘 할 공부를 하나씩 체크해요.</p></div><div class="room-actions">${dailyStreakCard(c)}${starBadge(c)}</div></div><div class="study-room-top">${renderDaily(c)}${renderRoomPanel(c)}</div><div class="top-grid">${renderCalendar(c)}<section class="panel week-metrics"><div><div class="panel-head"><h2>주간 학습 현황</h2></div><small>${shortDate(dates[0])} ~ ${shortDate(dates[6])} · 월~일</small><div class="big-stat">${n.total?n.pct+'%':'–'}</div><strong>주간 계획 달성률</strong>${bar(n.pct)}<p class="summary-note">${n.total?(n.complete===n.total?'모든 공부를 완료했어요!':`선택한 주의 전체 계획 ${n.total}개 중 ${n.complete}개 완료했어요.`):'선택한 주에는 등록된 공부가 없어요.'}</p><p class="summary-note">${weeklyBonusNote}</p></div><div class="stats"><div class="stat"><strong>${n.complete}</strong><small>완료</small></div><div class="stat"><strong>${n.total}</strong><small>전체 계획</small></div><div class="stat"><strong>${n.total-n.complete}</strong><small>남은 계획</small></div></div></section></div><section class="panel week-panel"><div class="panel-head"><div><h2>주간 학습 대시보드</h2><p>한 주의 공부 기록을 확인해요. 완료 체크는 오늘의 공부에서만 할 수 있어요.</p></div><div class="week-nav"><button class="arrow" data-action="week" data-n="-7" aria-label="이전 주">‹</button><strong>${shortDate(dates[0])} ~ ${shortDate(dates[6])}</strong><button class="arrow" data-action="week" data-n="7" aria-label="다음 주">›</button></div></div>${rows.length?`<div class="table-scroll"><table class="week-table"><thead><tr><th>학습 과제</th>${dates.map((d,i)=>`<th class="${d===state.date?'selected-col':''}"><button class="day-header" data-action="date" data-date="${d}">${DAYS[i]}<small>${shortDate(d)}</small></button></th>`).join('')}</tr></thead><tbody>${rows.map(t=>`<tr><td><span class="subject">${e(t.subject)}</span><span class="task-name">${e(t.title)}</span></td>${dates.map(d=>`<td class="${d===state.date?'selected-col':''}">${weekStatus(t,d)}</td>`).join('')}</tr>`).join('')}<tr class="foot-row"><td>일일 달성 현황</td>${dates.map(d=>{let x=count(c.id,[d]);return `<td class="${d===state.date?'selected-col':''}">${x.total?`${x.complete}/${x.total}`:'–'}</td>`;}).join('')}</tr></tbody></table></div><div class="legend"><span>✓ 완료</span><span>미완료: 공부하지 않은 계획</span><span>예정: 미래 계획</span><span>– 계획 없음</span></div>`:'<div class="empty">이 주의 학습 계획이 없어요.</div>'}</section></div>`;
 }
 function renderAdmin(){app.innerHTML=`<div class="wrap"><button class="back" data-action="home">← 홈으로</button><div class="intro"><h1>부모 관리자</h1><p>아이를 등록하고, 반복하거나 특정 날짜에 할 공부를 설정해요.</p></div><section class="panel"><div class="panel-head"><h2>등록된 아동</h2><div class="actions"><button class="btn" data-action="change-parent-pin">PIN 변경</button><button class="btn primary" data-action="add-child">+ 아동 추가</button></div></div>${state.children.map(c=>`<div class="admin-card"><div class="admin-child">${profileImage(c, 'avatar')}<div><h3>${e(c.name)}</h3><small>${e(c.grade||'학년 미설정')}</small></div></div><div class="actions"><button class="btn tiny ghost" data-action="plans" data-id="${e(c.id)}">학습 계획 관리</button><button class="btn tiny" data-action="edit-child" data-id="${e(c.id)}">정보 수정</button><button class="btn tiny danger" data-action="delete-child" data-id="${e(c.id)}">삭제</button></div></div>`).join('')||'<div class="empty">등록된 아동이 없습니다.</div>'}</section></div>`;}
 function renderPlans(){let c=selectedChild(),repeat=state.tasks.filter(t=>t.childId===c.id&&t.type==='repeat').sort(sortTasks),once=state.tasks.filter(t=>t.childId===c.id&&t.type==='once').sort((a,b)=>a.date.localeCompare(b.date));app.innerHTML=`<div class="wrap"><button class="back" data-action="admin">← 부모 관리자</button><div class="child-heading">${profileImage(c, 'avatar')}<div><h1>${e(c.name)}의 학습 계획</h1><p>반복 과제와 일회성 과제를 관리해요.</p></div></div><div class="notice">과제를 수정하면 과거 달력에도 변경된 계획이 반영될 수 있습니다. 완료 기록은 과제 ID에 연결되어 저장됩니다.</div><section class="panel"><div class="panel-head"><h2>요일별 반복 과제</h2><button class="btn primary" data-action="add-task" data-type="repeat">+ 과제 추가</button></div>${repeat.length?`<div class="table-scroll"><table class="plan-table"><thead><tr><th>학습 과제</th>${DAYS.map(d=>`<th>${d}</th>`).join('')}<th>관리</th></tr></thead><tbody>${repeat.map(t=>`<tr><td><span class="subject">${e(t.subject)}</span><strong>${e(t.title)}</strong><div><small>${e(t.start)} ~ ${e(t.end||'계속')}</small></div></td>${DAYS.map((_,i)=>`<td>${t.days.includes(i)?'<span class="plan-mark">●</span>':'–'}</td>`).join('')}<td><div class="actions"><button class="btn tiny" data-action="edit-task" data-id="${e(t.id)}">수정</button><button class="btn tiny danger" data-action="delete-task" data-id="${e(t.id)}">삭제</button></div></td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">반복 과제가 없습니다.</div>'}</section><section class="panel"><div class="panel-head"><h2>특정 날짜 과제</h2><button class="btn primary" data-action="add-task" data-type="once">+ 과제 추가</button></div>${once.map(t=>`<div class="one-time"><div><small>${e(t.date)} · ${e(t.subject)}</small><h3>${e(t.title)}</h3></div><div class="actions"><button class="btn tiny" data-action="edit-task" data-id="${e(t.id)}">수정</button><button class="btn tiny danger" data-action="delete-task" data-id="${e(t.id)}">삭제</button></div></div>`).join('')||'<div class="empty">특정 날짜에 등록한 과제가 없습니다.</div>'}</section></div>`;}
