@@ -761,6 +761,14 @@ const roomModels = (() => {
       width: .059, height: 57, usesImage: true, crop: [0, 0, 1254, 1254],
       frame: { rim: '#585f86', light: '#aab4d5', edge: '#353954', mat: '#eff2ff' },
     },
+    'clinic-eye-chart-frame': {
+      width: .086, height: 131, usesImage: true, crop: [0, 0, 600, 900],
+      frame: { rim: '#618a87', light: '#a5c1af', edge: '#435f61', mat: '#f8f4e7' },
+    },
+    'clinic-anatomy-frame': {
+      width: .107, height: 130, usesImage: true, crop: [0, 0, 700, 900],
+      frame: { rim: '#b18b65', light: '#dcc19a', edge: '#785f4f', mat: '#faf1dd' },
+    },
     'terracotta-check-rug': rugModel({
       width: .354, depth: .48, outline: rugRectangle, binding: '#9e563e', pile: '#cd865e', decorate: terracottaChecks,
     }),
