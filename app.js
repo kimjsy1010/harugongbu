@@ -23,6 +23,9 @@ const STARS_PER_TASK=1;
 const DAILY_BONUS_STARS=5;
 const WEEKLY_BONUS_STARS=20;
 const pendingChecks=new Set();
+const celebratedStreaks = new Map();
+let streakCelebration = null;
+let streakCelebrationTimer;
 const state={mode:null,view:'login',children:[],tasks:[],checks:{},childId:null,date:dateKey(new Date()),month:dateKey(new Date()).slice(0,7)};
 let fb=null,user=null,unsubs=[],toastTimer,authReady=false;
 const configured=Boolean(firebaseConfig.apiKey&&firebaseConfig.projectId&&firebaseConfig.appId&&firebaseConfig.authDomain);
@@ -54,9 +57,10 @@ function done(taskId,date){return isComplete(state.checks[keyFor(taskId,date)]);
 function starTotal(child){return Number.isSafeInteger(child?.stars)?child.stars:0;}
 function starBalance(child){return Math.max(0,starTotal(child));}
 function count(childId,dates){let total=0,complete=0;for(const date of dates){for(const t of tasksFor(childId,date)){total++;if(done(t.id,date))complete++;}}return {total,complete,pct:total?Math.round(complete/total*100):0};}
-function dailyPlanStreak(child, todayKey = today()) {
+function dailyPlanStreak(child, todayKey = today(), includeToday = true) {
   const plan = state.tasks.filter(task => task.childId === child.id);
-  const knownDate = day => /^\d{4}-\d{2}-\d{2}$/.test(day) && day <= todayKey;
+  const through = includeToday ? todayKey : shift(todayKey, -1);
+  const knownDate = day => /^\d{4}-\d{2}-\d{2}$/.test(day) && day <= through;
   const recordedDays = new Set(Object.values(state.checks)
     .filter(check => check.childId === child.id && knownDate(check.date))
     .map(check => check.date));
@@ -69,7 +73,7 @@ function dailyPlanStreak(child, todayKey = today()) {
   let best = 0;
   if (!first) return { current, best };
 
-  for (let day = first; day <= todayKey; day = shift(day, 1)) {
+  for (let day = first; day <= through; day = shift(day, 1)) {
     const tasks = plan.filter(task => applies(task, day));
     if (awardedDays.has(day) || (tasks.length && tasks.every(task => done(task.id, day)))) {
       current++;
@@ -87,6 +91,7 @@ function setView(view, childId = null) {
   if (PARENT_VIEWS.has(view)) {
     if (!parentUnlocked) return;
   } else lockParentAccess();
+  if (view !== 'child' || state.childId !== childId) clearStreakCelebration();
   closeMiniroom();
   state.view = view;
   state.childId = childId;
@@ -113,7 +118,7 @@ function mutateDemo(change) {
 }
 function startDemo(){if(state.mode==='cloud')return;unsubscribe();lockParentAccess();Object.assign(state,loadDemo(),{mode:'demo',view:'home',childId:null});render();}
 function unsubscribe(){unsubs.forEach(fn=>fn());unsubs=[];}
-function clearData(){lockParentAccess();state.children=[];state.tasks=[];state.checks={};state.childId=null;roomThumbnails.clear();}
+function clearData(){lockParentAccess();clearStreakCelebration();celebratedStreaks.clear();state.children=[];state.tasks=[];state.checks={};state.childId=null;roomThumbnails.clear();}
 function cloudPath(collection,id){return fb.doc(fb.db,'users',user.uid,collection,id);}
 function lockParentAccess() {
   parentUnlocked = false;
@@ -321,7 +326,8 @@ function checkChange(child, task, date, previous, completed, earns = {}) {
   }
   return {
     record: { taskId: task.id, childId: task.childId, date, completed, starAwarded: completed },
-    fields, delta, taskDelta, dailyBonusDelta, weeklyBonusDelta, stars
+    fields, delta, taskDelta, dailyBonusDelta, weeklyBonusDelta, stars,
+    completedPlan: completed && earns.daily === true
   };
 }
 
@@ -336,7 +342,7 @@ async function saveTaskCheck(task, date, completed) {
       const previous = data.checks[key];
       const includeWeek = !weeklyBonusAmount(child, monday(date));
       let earns;
-      if (completed && (includeWeek || !child.dailyBonuses?.[date])) {
+      if (completed) {
         const checks = otherPlanChecks(data.tasks, currentTask, date, includeWeek)
           .map(check => ({ ...check, record: data.checks[check.key] }));
         earns = earnedBonuses(checks, date, includeWeek);
@@ -365,7 +371,7 @@ async function saveTaskCheck(task, date, completed) {
     if (isComplete(previous) === completed) return null;
     const includeWeek = !weeklyBonusAmount(child, monday(date));
     let earns;
-    if (completed && (includeWeek || !child.dailyBonuses?.[date])) {
+    if (completed) {
       const plans = await fb.getDocsFromServer(fb.query(tasksRef, fb.where('childId', '==', task.childId)));
       const tasks = plans.docs.map(doc => ({ ...doc.data(), id: doc.id }));
       const checks = await Promise.all(otherPlanChecks(tasks, currentTask, date, includeWeek).map(async check => {
@@ -396,6 +402,11 @@ async function toggle(taskId, date) {
   let change;
   try {
     change = await saveTaskCheck(task, date, completed);
+    const child = selectedChild();
+    if (change && state.view === 'child' && child?.id === task.childId && date === today()) {
+      if (change.completedPlan) celebrateNewStreak(child, date);
+      else if (!change.record.completed) clearStreakCelebration();
+    }
   } catch (err) {
     notify('저장하지 못했어요. 다시 눌러 주세요.');
     console.error(err);
@@ -405,6 +416,26 @@ async function toggle(taskId, date) {
   }
   if (change?.delta && state.view === 'child' && state.childId === task.childId)
     showStarChange(taskId, date, change);
+}
+
+function clearStreakCelebration() {
+  if (!streakCelebration) return;
+  clearTimeout(streakCelebrationTimer);
+  streakCelebration = null;
+  const card = app.querySelector('.daily-streak.is-new-record');
+  card?.classList.remove('is-new-record');
+  card?.querySelector('.daily-streak-celebration')?.remove();
+}
+
+function celebrateNewStreak(child, date) {
+  const { current, best } = dailyPlanStreak(child, date, false);
+  const days = current + 1;
+  const celebrated = celebratedStreaks.get(child.id);
+  if (days <= best || (celebrated?.date === date && celebrated.days >= days)) return;
+  clearStreakCelebration();
+  celebratedStreaks.set(child.id, { date, days });
+  streakCelebration = { childId: child.id, date, days };
+  streakCelebrationTimer = setTimeout(clearStreakCelebration, 3200);
 }
 
 function taskStarBadge(delta) {
@@ -506,9 +537,15 @@ function weekStatus(t,d){
  return d>today()?'<span class="week-status planned" aria-label="예정">예정</span>':'<span class="week-status pending" aria-label="미완료">미완료</span>';
 }
 function dailyStreakCard(child) {
-  const { current, best } = dailyPlanStreak(child);
-  return `<section class="daily-streak" aria-labelledby="daily-streak-title">
-    <h2 id="daily-streak-title">하루 계획 연속 달성</h2>
+  const date = today();
+  const { current, best } = dailyPlanStreak(child, date);
+  const celebrating = streakCelebration?.childId === child.id && streakCelebration.date === date &&
+    streakCelebration.days === current && current === best;
+  return `<section class="daily-streak${celebrating ? ' is-new-record' : ''}" aria-labelledby="daily-streak-title">
+    <div class="daily-streak-heading">
+      <h2 id="daily-streak-title">하루 계획 연속 달성</h2>
+      ${celebrating ? '<span class="daily-streak-celebration" role="status"><span aria-hidden="true">✦</span> 새 최고 기록!</span>' : ''}
+    </div>
     <dl><div><dt>현재 기록</dt><dd>${current}일</dd></div>
       <div><dt>최고 기록</dt><dd>${best}일</dd></div></dl>
   </section>`;
