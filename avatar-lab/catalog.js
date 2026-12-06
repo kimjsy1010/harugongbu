@@ -200,6 +200,14 @@ const labCatalog = {
         id: 'mint-scrubs-doctor', label: '민트 스크럽 의사 선생님', image: 'special/스페셜_민트스크럽의사.png',
         crop: [337, 581, 736, 1421], placement: [0, 0, 1086, 1448]
       },
+      {
+        id: 'skirt-coat-doctor', label: '스커트 가운 의사 선생님', image: 'special/스페셜_스커트가운의사.png',
+        crop: [329, 582, 742, 1420], placement: [0, 0, 1086, 1448]
+      },
+      {
+        id: 'lavender-clinic-doctor', label: '라벤더 진료복 의사 선생님', image: 'special/스페셜_라벤더진료복의사.png',
+        crop: [286, 582, 758, 1420], placement: [0, 0, 1086, 1448]
+      },
     ],
   },
   background: { label: "배경", items: [
