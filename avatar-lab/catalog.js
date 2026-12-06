@@ -239,6 +239,8 @@ const labCatalog = {
     { id: 'clinic-sink', label: '진료실 세면대', home: { x: .810, depth: .235 } },
     { id: 'clinic-supply-cart', label: '의료용 이동 카트', home: { x: .749, depth: .505 } },
     { id: 'clinic-privacy-screen', label: '접이식 진료실 가림막', home: { x: .127, depth: .335 } },
+    { id: 'clinic-doctor-desk', label: '의사 선생님 책상', home: { x: .816, depth: .769 } },
+    { id: 'clinic-patient-chair', label: '환자용 의자', home: { x: .676, depth: .899 } },
   ] },
   plant: { label: "화분", items: [
     { id: 'rubber-plant', label: '고무나무 화분', image: '화분_고무나무.webp', home: { x: 0.91, depth: 0.253 } },

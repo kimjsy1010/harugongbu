@@ -288,6 +288,65 @@ const roomModels = (() => {
     rails.forEach((x, i) => box(x - .004, x + .004, depths[i] - .004, depths[i] + .004, 10, 151, clinicSteel));
   }
 
+  function clinicDoctorDesk({ box, surface }, { x, left, right, back, front }) {
+    const maple = wood('#cfb190', '#f3dbab', '#ae8d72');
+    const pedestal = right - .071;
+    for (const depth of [back + .014, front - .032]) {
+      box(left + .01, left + .023, depth, depth + .019, 0, 5, clinicRubber);
+      box(left + .011, left + .022, depth + .002, depth + .017, 4, 77, clinicSteel);
+    }
+    box(left + .02, pedestal, back + .018, back + .038, 40, 72, clinicWhite);
+    box(pedestal + .006, right - .01, back + .023, front - .024, 0, 11, clinicSteel);
+    box(pedestal, right - .006, back + .016, front - .011, 8, 75, maple);
+    for (const bottom of [16, 43]) {
+      box(pedestal + .006, right - .012, front - .022, front - .007, bottom, bottom + 23, clinicWhite);
+      surface([[pedestal+.022,front-.007,bottom+13], [right-.023,front-.007,bottom+13]], null, '#667b7c');
+    }
+    box(left, right, back, front, 73, 83, maple);
+    surface([[left+.008,front,81], [right-.007,front,81]], null, '#f8e5c1');
+
+    const dark = { colors: ['#435e67', '#738e96', '#314a54'] };
+    const monitor = x - .043;
+    const screen = back + .059;
+    box(monitor - .022, monitor + .022, back + .031, back + .077, 83, 88, dark);
+    box(monitor - .006, monitor + .006, back + .044, screen, 87, 102, clinicSteel);
+    box(monitor - .040, monitor + .040, back + .047, screen, 96, 136, dark);
+    surface([[monitor-.034,screen,102], [monitor+.034,screen,102],
+      [monitor+.034,screen,130], [monitor-.034,screen,130]], '#c3dbd9');
+    surface([[monitor-.027,screen,123], [monitor+.024,screen,123]], null, '#6b9e9d');
+    surface([[monitor-.027,screen,115], [monitor+.007,screen,115]], null, '#91b4b1');
+    box(monitor - .029, monitor + .025, front - .069, front - .044, 83, 86, clinicWhite);
+    box(x + .012, x + .024, front - .063, front - .046, 83, 87, clinicWhite);
+
+    const board = { colors: ['#a484a6', '#c8b0cd', '#896f8b'] };
+    box(x + .039, right - .014, front - .103, front - .026, 83, 86, board);
+    box(x + .044, right - .02, front - .095, front - .034, 86, 88, clinicWhite);
+    box(x + .053, right - .027, front - .099, front - .089, 88, 91, clinicSteel);
+    for (const depth of [front - .073, front - .058, front - .045]) {
+      surface([[x+.05,depth,88], [right-.027,depth,88]], null, '#a9bfb8');
+    }
+  }
+
+  function clinicPatientChair({ box, surface }, { x, left, right, back, front }) {
+    const cushion = fabric('#d3a295', '#ebc0a8', '#b98077');
+    const rear = back + .025;
+    for (const side of [left + .008, right - .023]) {
+      box(side, side + .014, rear - .002, rear + .017, 0, 5, clinicRubber);
+      box(side + .002, side + .013, rear, rear + .014, 4, 103, clinicSteel);
+      box(side, side + .014, front - .026, front - .007, 0, 5, clinicRubber);
+      box(side + .002, side + .013, front - .024, front - .009, 4, 50, clinicSteel);
+      box(side + .002, side + .013, rear + .007, front - .009, 33, 40, clinicSteel);
+    }
+    box(left + .003, right - .003, rear + .011, front - .004, 44, 50, clinicSteel);
+    box(left + .005, right - .005, rear + .013, front - .008, 49, 59, cushion);
+    const panel = rear + .018;
+    surface([[left+.003,panel,65], [right-.003,panel,65], [right-.003,panel,101],
+      [right-.012,panel,109], [left+.012,panel,109], [left+.003,panel,101]], '#d6a396', '#855f5b');
+    surface([[left+.011,panel,76], [left+.011,panel,99], [left+.018,panel,103],
+      [right-.018,panel,103], [right-.011,panel,99], [right-.011,panel,76]], null, '#f3cbb7');
+    surface([[left+.012,front-.008,55], [x,front-.008,54], [right-.012,front-.008,55]], null, '#f3cbb7');
+  }
+
   function plant({ box, cylinder, disc, sprite, surface }, {x, back, front}, design) {
     const center = (back + front) / 2;
     const { radius, potDepth, potHeight, palette, crop, leafWidth, height,
@@ -678,6 +737,8 @@ const roomModels = (() => {
     'clinic-sink': { width: .168, depth: .128, height: 109, squareShadow: true, paint: clinicSink },
     'clinic-supply-cart': { width: .122, depth: .124, height: 97, paint: clinicSupplyCart },
     'clinic-privacy-screen': { width: .194, depth: .118, height: 152, paint: clinicPrivacyScreen },
+    'clinic-doctor-desk': { width: .234, depth: .171, height: 137, paint: clinicDoctorDesk },
+    'clinic-patient-chair': { width: .106, depth: .136, height: 110, paint: clinicPatientChair },
     'rubber-plant': { width: rubber.leafWidth, depth: .125, height: rubber.height, usesImage: true,
       footprint: { width: .082, depth: .118 }, paint: (painter, point) => plant(painter, point, rubber) },
     'jade-plant': { width: jade.leafWidth, depth: .09, height: jade.height, usesImage: true,
