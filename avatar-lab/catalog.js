@@ -111,6 +111,12 @@ const labCatalog = {
     {"id": "teal-patch-crops", "label": "청록 패치 7부 바지", "image": "bottoms/하의_청록패치7부바지.png", "crop": [353, 949, 729, 1179]},
     {"id": "oat-stripe-linen-pants", "label": "크림 줄무늬 린넨 바지", "image": "bottoms/하의_크림줄무늬린넨바지.png", "crop": [353, 948, 729, 1180]},
     {"id": "ink-wide-leg-denim", "label": "먹청 스티치 와이드진", "image": "bottoms/하의_먹청스티치와이드진.png", "crop": [355, 951, 727, 1227]},
+    {"id": "plum-two-tier-midi-skirt", "label": "먹보라 2단 미디 스커트", "image": "bottoms/하의_먹보라2단미디스커트.png", "crop": [295, 945, 787, 1214]},
+    {"id": "powder-blue-tulip-shorts", "label": "하늘빛 튤립 반바지", "image": "bottoms/하의_하늘빛튤립반바지.png", "crop": [335, 943, 747, 1137]},
+    {"id": "indigo-taper-carpenter-pants", "label": "진청 테이퍼드 카펜터 팬츠", "image": "bottoms/하의_진청테이퍼드카펜터팬츠.png", "crop": [342, 940, 760, 1237]},
+    {"id": "navy-curved-split-running-shorts", "label": "남색 라운드 러닝 쇼츠", "image": "bottoms/하의_남색라운드러닝쇼츠.png", "crop": [338, 942, 744, 1135]},
+    {"id": "oatmeal-barrel-pants", "label": "오트밀 배럴 팬츠", "image": "bottoms/하의_오트밀배럴팬츠.png", "crop": [335, 940, 747, 1236]},
+    {"id": "deep-teal-bootcut-denim", "label": "딥청록 부츠컷 데님", "image": "bottoms/하의_딥청록부츠컷데님.png", "crop": [337, 941, 745, 1242]},
   ] },
   shoes: { label: "신발", items: [
     {"id": "pink-sneakers", "label": "흰 양말과 분홍 운동화", "image": "shoes/신발_흰양말_분홍운동화.png", "crop": [378, 1218, 703, 1407]},
