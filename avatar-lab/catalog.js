@@ -168,6 +168,30 @@ const labCatalog = {
         id: 'cheer', label: '신나는 만세', image: 'special/스페셜_신나는만세.png',
         sourceSize: [1254, 1254], crop: [385, 517, 866, 1201], placement: [-212, -60, 1515, 1543]
       },
+      {
+        id: 'compass-explorer', label: '나침반 탐험대', image: 'special/스페셜_나침반탐험대.png',
+        crop: [228, 582, 781, 1421], placement: [0, 0, 1086, 1448]
+      },
+      {
+        id: 'lemon-raincoat-walk', label: '레몬 우비 산책', image: 'special/스페셜_레몬우비산책.png',
+        crop: [231, 582, 784, 1420], placement: [0, 0, 1086, 1448]
+      },
+      {
+        id: 'strawberry-bakery', label: '딸기 베이커리', image: 'special/스페셜_딸기베이커리.png',
+        crop: [330, 581, 752, 1420], placement: [0, 0, 1086, 1448]
+      },
+      {
+        id: 'forest-little-painter', label: '숲빛 꼬마 화가', image: 'special/스페셜_숲빛꼬마화가.png',
+        crop: [290, 582, 834, 1421], placement: [0, 0, 1086, 1448]
+      },
+      {
+        id: 'moonlight-magician', label: '달빛 마술사', image: 'special/스페셜_달빛마술사.png',
+        crop: [215, 582, 861, 1420], placement: [0, 0, 1086, 1448]
+      },
+      {
+        id: 'neon-board-rider', label: '네온 보드 라이더', image: 'special/스페셜_네온보드라이더.png',
+        crop: [237, 582, 846, 1420], placement: [0, 0, 1086, 1448]
+      },
     ],
   },
   background: { label: "배경", items: [
