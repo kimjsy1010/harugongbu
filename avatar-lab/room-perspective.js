@@ -143,15 +143,40 @@ const roomPerspective = (() => {
   }
 
   function windowHeight(window) {
-    return Math.round(window.width * window.crop[3] / window.crop[2]);
+    return window.height ?? Math.round(window.width * window.crop[3] / window.crop[2]);
+  }
+
+  function frostedWindowGlass(ctx, x, y, width, height, frame) {
+    const glass = ctx.createLinearGradient(x, y, x, y + height);
+    glass.addColorStop(0, '#bfdae3');
+    glass.addColorStop(.52, '#e3eeee');
+    glass.addColorStop(1, '#cfe4de');
+    ctx.fillStyle = glass;
+    ctx.fillRect(x, y, width, height);
+
+    ctx.fillStyle = '#ffffff26';
+    ctx.beginPath();
+    ctx.moveTo(x + 8, y);
+    ctx.lineTo(x + 21, y);
+    ctx.lineTo(x + width - 18, y + height);
+    ctx.lineTo(x + width - 32, y + height);
+    ctx.closePath();
+    ctx.fill();
+
+    const center = x + width / 2;
+    ctx.fillStyle = frame.inner;
+    ctx.fillRect(center - 4, y, 8, height);
+    ctx.fillStyle = frame.rim;
+    ctx.fillRect(center - 2.5, y, 5, height);
+    ctx.fillStyle = '#718e88';
+    ctx.fillRect(center + 5, y + height * .53, 2.5, 8);
   }
 
   function drawWindow(ctx, image, window) {
     const [x, y] = project(window.x, 0, window.top);
-    const [sourceX, sourceY, sourceWidth, sourceHeight] = window.crop;
     const w = window.width;
     const h = windowHeight(window);
-    const { frame } = window;
+    const { frame, frosted } = window;
     ctx.save();
     if (frame) {
       const layers = [[windowFramePad, frame.outer], [8, frame.rim], [3, frame.inner]];
@@ -180,8 +205,16 @@ const roomPerspective = (() => {
       ctx.rect(x, y, w, h);
     }
     ctx.clip();
-    ctx.drawImage(image, sourceX, sourceY, sourceWidth, sourceHeight, x, y, w, h);
+    if (frosted) frostedWindowGlass(ctx, x, y, w, h, frame);
+    else ctx.drawImage(image, ...window.crop, x, y, w, h);
     ctx.restore();
+
+    if (frosted) {
+      ctx.fillStyle = frame.outer;
+      ctx.fillRect(x - 13, y + h + 8, w + 26, 7);
+      ctx.fillStyle = frame.rim;
+      ctx.fillRect(x - 13, y + h + 8, w + 26, 3);
+    }
   }
 
   function wallPattern(ctx, theme, map, sideWall) {
@@ -258,12 +291,13 @@ const roomPerspective = (() => {
       surface(ctx, [map(0,wallHeight), map(1,wallHeight)], null, '#fff7ed80');
     });
 
-    if (!theme.window || !texture) return canvas;
-    if (typeof texture === 'string') {
+    if (!theme.window) return canvas;
+    if (theme.window.frosted) drawWindow(ctx, null, theme.window);
+    else if (typeof texture === 'string') {
       const image = new Image();
       image.addEventListener('load', () => drawWindow(ctx, image, theme.window), { once: true });
       image.src = texture;
-    } else drawWindow(ctx, texture, theme.window);
+    } else if (texture) drawWindow(ctx, texture, theme.window);
     return canvas;
   }
 
