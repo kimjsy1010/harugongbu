@@ -114,7 +114,19 @@
 .portrait, .profile-preview, .profile-thumb, .avatar { grid-template: minmax(0,1fr) / minmax(0,1fr); }
 .room-heading .avatar { width: 76px; height: 82px; border-radius: 18px; }
 .room-title { min-width: 0; overflow-wrap: anywhere; }
-.room-actions { display: flex; align-items: center; justify-content: flex-end; gap: 8px; flex-wrap: wrap; margin-inline-start: auto; }
+.room-actions { display: flex; align-items: center; justify-content: flex-end; gap: 12px; flex-wrap: wrap; margin-inline-start: auto; }
+.daily-streak {
+  flex-shrink: 0;
+  padding: 8px 11px;
+  border: 1px solid #dce5fc;
+  border-radius: 13px;
+  background: #f0f4ff;
+}
+.daily-streak h2 { color: #334c8b; font-size: 12px; letter-spacing: -.02em; }
+.daily-streak dl { display: flex; gap: 12px; margin: 4px 0 0; }
+.daily-streak dl > div { display: flex; gap: 3px; align-items: baseline; }
+.daily-streak dt { color: #51658a; font-size: 11px; white-space: nowrap; }
+.daily-streak dd { margin: 0; font-size: 17px; font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .card-profile { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .card-profile h2 { overflow-wrap: anywhere; }
 .star-balance {
@@ -261,8 +273,10 @@ body:has(.miniroom-window[open]) { overflow: hidden; }
 }
 @media (max-width: 520px) {
   .room-heading .avatar { width: 52px; height: 58px; }
-  .room-heading { gap: 8px; margin-bottom: 13px; }
-  .room-actions { gap: 0; }
+  .room-heading { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px; margin-bottom: 13px; }
+  .room-actions { grid-column: 1 / -1; justify-content: space-between; gap: 7px; margin-inline-start: 0; }
+  .room-actions .star-balance { padding: 8px 9px; }
+  .room-actions .star-balance strong { font-size: 22px; }
 }
 
 /* Saturday and Sunday are the last two columns of the Monday-first calendar. */
