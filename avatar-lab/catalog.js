@@ -192,6 +192,14 @@ const labCatalog = {
         id: 'neon-board-rider', label: '네온 보드 라이더', image: 'special/스페셜_네온보드라이더.png',
         crop: [237, 582, 846, 1420], placement: [0, 0, 1086, 1448]
       },
+      {
+        id: 'white-coat-doctor', label: '흰 가운 의사 선생님', image: 'special/스페셜_흰가운의사.png',
+        crop: [321, 582, 759, 1421], placement: [0, 0, 1086, 1448]
+      },
+      {
+        id: 'mint-scrubs-doctor', label: '민트 스크럽 의사 선생님', image: 'special/스페셜_민트스크럽의사.png',
+        crop: [337, 581, 736, 1421], placement: [0, 0, 1086, 1448]
+      },
     ],
   },
   background: { label: "배경", items: [
