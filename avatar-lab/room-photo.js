@@ -150,7 +150,7 @@ function paintPhotoAvatar(ctx, person, images) {
 
 async function renderRoomPhoto(snapshot) {
   const { width, height } = roomPerspective;
-  const backdrop = `${ROOM_ROOT}background/${snapshot.background.image}`;
+  const backdrop = roomView.backgroundSource(snapshot.background, '../');
   const sources = new Set([backdrop, ...snapshot.person.parts.map(part => part.source), ...snapshot.props.map(prop => prop.source)]);
   const images = new Map(await Promise.all([...sources].filter(Boolean).map(async source => [source, await photoImage(source)])));
   const canvas = photoCanvas(width * photoDensity, height * photoDensity);

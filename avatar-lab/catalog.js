@@ -223,7 +223,7 @@ const labCatalog = {
     {"id": "greenhouse-room", "label": "초록 온실방", "image": "배경_초록온실방.webp"},
     {"id": "aurora-observatory", "label": "오로라 천문대", "image": "배경_오로라천문대.webp"},
     {"id": "deep-sea-observatory", "label": "심해 관측실", "image": "배경_심해관측실.webp"},
-    {"id": "hospital-exam-room", "label": "병원 진료실", "image": "배경_병원진료실.webp"},
+    {"id": "hospital-exam-room", "label": "병원 진료실"},
   ] },
   furniture: { label: "가구", items: [
     { id: 'low-bookcase', label: '낮은 책장', home: { x: 0.625, depth: 0.19 } },

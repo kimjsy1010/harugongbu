@@ -168,7 +168,7 @@ function savePending() {
 retrySave.addEventListener('click', savePending);
 
 function roomArt(background, density) {
-  const canvas = roomPerspective.drawRoom(background.id, `${ROOM_ROOT}background/${background.image}`, density);
+  const canvas = roomPerspective.drawRoom(background.id, roomView.backgroundSource(background, '../'), density);
   canvas.dataset.background = background.id;
   canvas.setAttribute('aria-hidden', 'true');
   return canvas;
