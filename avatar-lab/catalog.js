@@ -277,6 +277,8 @@ const labCatalog = {
     { id: 'sunset-lighthouse-frame', label: '노을 등대', imagePath: 'frame/액자_노을등대.webp', home: { x: .868, elevation: 73 } },
     { id: 'strawberry-cake-frame', label: '딸기 케이크', imagePath: 'frame/액자_딸기케이크.webp', home: { x: .491, elevation: 307 } },
     { id: 'space-hamster-frame', label: '우주복 햄스터', imagePath: 'frame/액자_우주복햄스터.webp', home: { x: .269, elevation: 307 } },
+    { id: 'clinic-eye-chart-frame', label: '시력검사표', imagePath: 'frame/액자_시력검사표.webp', home: { x: .344, elevation: 226 } },
+    { id: 'clinic-anatomy-frame', label: '인체 그림 액자', imagePath: 'frame/액자_인체그림.webp', home: { x: .810, elevation: 241 } },
   ] },
   rug: { label: '러그', items: [
     { id: 'terracotta-check-rug', label: '테라코타 체크 러그', home: { x: .415, depth: .86 } },
