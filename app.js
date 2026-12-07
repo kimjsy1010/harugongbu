@@ -733,6 +733,9 @@ function refreshBank(force = false) {
 }
 
 function renderBankOverview({ accounts, history }) {
+  const day = bank.date();
+  const scheduledSavings = accounts.filter(account => account.nextDue && account.maturesOn > day);
+  const dailyInstallments = scheduledSavings.reduce((total, account) => total + account.installment, 0);
   const productCard = product => `
     <button type="button" class="bank-product" data-bank-action="choose" data-id="${product.id}">
       <span><strong>${product.name}</strong><small>${product.installment ? `매일 별 ${product.installment}개 자동 납입` : '별을 한 번에 맡겨요'}</small></span>
@@ -741,11 +744,15 @@ function renderBankOverview({ accounts, history }) {
   return `
     <section class="bank-section" aria-labelledby="bank-screen-title">
       <h3 id="bank-screen-title" tabindex="-1">내 통장</h3>
+      ${scheduledSavings.length ? `<div class="bank-payment-summary">
+        <div><strong>하루 자동 납입</strong><small>적금 ${scheduledSavings.length}개 합계</small></div>
+        <strong class="bank-payment-amount">별 ${bankNumber(dailyInstallments)}개</strong>
+      </div>` : ''}
       ${accounts.length ? `<div class="bank-accounts">${accounts.map(account => {
         const product = bank.findProduct(account.productId);
         const receives = account.principal + (account.missed ? 0 : account.interest);
         return `<article class="bank-account">
-          <div><strong>${product.name}</strong><small>${bankDateLabel(account.maturesOn)} 만기</small></div>
+          <div><strong>${product.name}</strong><small>만기일 ${bankDateLabel(account.maturesOn)}</small></div>
           ${account.installment
             ? `<p>모은 별 ${bankNumber(account.principal)}개 · ${account.paid}/${account.days}회 납입${account.missed ? ` · <strong>미납 ${account.missed}회</strong>` : ''}</p><progress class="bank-progress" value="${account.paid}" max="${account.days}" aria-label="적금 납입률"></progress>${account.missed ? '<small>만기에 납입한 별을 돌려받아요.</small>' : ''}`
             : `<p>맡긴 별 ${bankNumber(account.principal)}개 · 만기 수령 ${bankNumber(receives)}개</p>`}
@@ -773,7 +780,7 @@ function renderBankOverview({ accounts, history }) {
     ${history.length ? `<section class="bank-section" aria-labelledby="bank-history-title">
       <h3 id="bank-history-title">최근 내역</h3>
       <ul class="bank-history">${history.map(item => `<li><span><strong>${bank.findProduct(item.productId).name} ${item.status === 'matured' ? '만기' : '중도 해지'}</strong>
-        <small>${bankDateLabel(item.day)} · 이자 ${bankNumber(item.interest)}개</small></span>
+        <small>${item.status === 'matured' ? '만기일' : '해지일'} ${bankDateLabel(item.day)} · 이자 ${bankNumber(item.interest)}개</small></span>
         <strong>+별 ${bankNumber(item.principal + item.interest)}개</strong></li>`).join('')}</ul>
     </section>` : ''}`;
 }
