@@ -166,11 +166,14 @@
 .room-actions .star-balance strong, .miniroom-window-actions .star-balance strong { font-size: 26px; }
 
 .bank-entry {
-  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
-  min-height: 46px; padding: 7px 11px; border: 1px solid #d9def8; border-radius: 12px;
-  color: #364d91; background: #eef1ff; font-size: 13px; font-weight: 800; white-space: nowrap;
+  display: inline-flex; align-items: center; align-self: stretch; gap: 9px; text-align: left;
+  width: 176px; min-height: 56px; padding: 7px 12px; border: 1px solid #d9def8; border-radius: 13px;
+  color: #334c8b; background: #eef1ff;
 }
-.bank-entry span { font-size: 18px; line-height: 1; }
+.bank-entry-icon { font-size: 24px; line-height: 1; }
+.bank-entry-copy { display: grid; gap: 3px; line-height: 1.2; }
+.bank-entry-copy strong { font-size: 16px; font-weight: 800; white-space: nowrap; }
+.bank-entry-copy small { font-size: 11px; color: #51658a; }
 .bank-entry:hover, .bank-product:hover { background: #e6ebff; border-color: #b7c4f4; }
 .bank-dialog { width: min(660px, calc(100% - 24px)); }
 body:has(.bank-dialog[open]) { overflow: hidden; }
@@ -180,6 +183,7 @@ body:has(.bank-dialog[open]) { overflow: hidden; }
 .bank-dialog .bank-heading h2 { margin: 0; font-size: 23px; }
 .bank-close { width: 42px; height: 42px; background: #f4f6fa; border-radius: 10px; font-size: 25px; }
 .bank-close:hover { background: #e9edf4; }
+.bank-intro { grid-column: 1 / -1; color: #596782; font-size: 14px; line-height: 1.55; }
 .bank-wallet {
   grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; gap: 12px;
   padding: 9px 12px; border-radius: 12px; background: #f5f7fc; font-weight: 750; overflow-wrap: anywhere;
@@ -206,7 +210,10 @@ body:has(.bank-dialog[open]) { overflow: hidden; }
 .bank-message { margin-top: 12px; color: #334c8b; font-size: 14px; font-weight: 750; line-height: 1.5; }
 .bank-message:empty { margin: 0; }
 @media (max-width: 450px) {
-  .bank-entry { flex-direction: column; gap: 3px; padding: 5px 7px; font-size: 11px; }
+  .bank-entry { flex: 1 1 104px; width: auto; min-height: 48px; gap: 5px; padding: 5px 6px; }
+  .bank-entry-icon { font-size: 19px; }
+  .bank-entry-copy strong { font-size: 14px; }
+  .bank-entry-copy small { font-size: 10px; }
   .bank-dialog { padding: 16px; }
   .bank-products, .bank-accounts { grid-template-columns: 1fr; }
 }
