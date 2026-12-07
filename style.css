@@ -170,10 +170,11 @@
   width: 176px; min-height: 56px; padding: 7px 12px; border: 1px solid #d9def8; border-radius: 13px;
   color: #334c8b; background: #eef1ff;
 }
-.bank-entry-icon { font-size: 24px; line-height: 1; }
-.bank-entry-copy { display: grid; gap: 3px; line-height: 1.2; }
+.bank-entry-icon { flex: none; font-size: 24px; line-height: 1; }
+.bank-entry-copy { display: grid; min-width: 0; gap: 3px; line-height: 1.2; }
 .bank-entry-copy strong { font-size: 16px; font-weight: 800; white-space: nowrap; }
-.bank-entry-copy small { font-size: 11px; color: #51658a; }
+.bank-entry-copy small { font-size: 11px; color: #51658a; white-space: normal; word-break: keep-all; }
+.bank-entry-copy small span { white-space: nowrap; }
 .bank-entry:hover, .bank-product:hover { background: #e6ebff; border-color: #b7c4f4; }
 .bank-dialog { width: min(660px, calc(100% - 24px)); }
 body:has(.bank-dialog[open]) { overflow: hidden; }
