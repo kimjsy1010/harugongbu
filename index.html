@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-title" content="하루공부">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" sizes="180x180" href="assets/app-icon-apple-180.png">
-<link rel="stylesheet" href="style.css?v=28">
+<link rel="stylesheet" href="style.css?v=29">
 <link rel="stylesheet" href="avatar-lab/avatar-art.css?v=1">
 </head>
 <body>
@@ -16,6 +16,15 @@
 <main id="app" aria-live="polite"><div class="loading">불러오는 중...</div></main>
 <dialog class="dialog" id="dialog"></dialog><div class="toast" id="toast" role="status"></div>
 <dialog class="dialog" id="parent-pin-dialog" aria-labelledby="parent-pin-title"></dialog>
+<dialog class="dialog bank-dialog" id="bank-dialog" aria-labelledby="bank-title">
+  <header class="bank-header">
+    <div class="bank-heading"><span aria-hidden="true">🏦</span><h2 id="bank-title" tabindex="-1">별빛 은행</h2></div>
+    <button type="button" class="bank-close" data-bank-action="close" aria-label="별빛 은행 닫기">×</button>
+    <div class="bank-wallet"></div>
+  </header>
+  <div class="bank-body"></div>
+  <p class="bank-message" role="status"></p>
+</dialog>
 <dialog class="miniroom-window" id="miniroom-window" aria-labelledby="miniroom-title">
   <div id="miniroom-content">
     <header class="miniroom-window-header">
@@ -36,6 +45,7 @@
 <script defer src="avatar-lab/room-models.js?v=3"></script>
 <script defer src="avatar-lab/room-data.js?v=2"></script>
 <script defer src="avatar-lab/room-view.js?v=3"></script>
-<script defer src="app.js?v=59"></script>
+<script defer src="bank.js?v=1"></script>
+<script defer src="app.js?v=60"></script>
 </body>
 </html>

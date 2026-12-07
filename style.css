@@ -165,6 +165,52 @@
 .room-actions .star-balance-icon, .miniroom-window-actions .star-balance-icon { font-size: 23px; }
 .room-actions .star-balance strong, .miniroom-window-actions .star-balance strong { font-size: 26px; }
 
+.bank-entry {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  min-height: 46px; padding: 7px 11px; border: 1px solid #d9def8; border-radius: 12px;
+  color: #364d91; background: #eef1ff; font-size: 13px; font-weight: 800; white-space: nowrap;
+}
+.bank-entry span { font-size: 18px; line-height: 1; }
+.bank-entry:hover, .bank-product:hover { background: #e6ebff; border-color: #b7c4f4; }
+.bank-dialog { width: min(660px, calc(100% - 24px)); }
+body:has(.bank-dialog[open]) { overflow: hidden; }
+.bank-header { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 12px; }
+.bank-heading { display: flex; align-items: center; gap: 9px; }
+.bank-heading > span { font-size: 23px; }
+.bank-dialog .bank-heading h2 { margin: 0; font-size: 23px; }
+.bank-close { width: 42px; height: 42px; background: #f4f6fa; border-radius: 10px; font-size: 25px; }
+.bank-close:hover { background: #e9edf4; }
+.bank-wallet {
+  grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 9px 12px; border-radius: 12px; background: #f5f7fc; font-weight: 750; overflow-wrap: anywhere;
+}
+.bank-wallet .star-balance { flex-shrink: 0; }
+.bank-section, .bank-confirm { margin-top: 20px; }
+.bank-section h3 { margin-bottom: 10px; }
+.bank-empty { padding: 14px; color: #596782; background: #f7f8fc; border-radius: 10px; }
+.bank-products, .bank-accounts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+.bank-product, .bank-account {
+  padding: 12px; border: 1px solid #dce3f2; border-radius: 12px; background: white; text-align: left;
+}
+.bank-product { display: flex; justify-content: space-between; align-items: center; gap: 9px; min-height: 68px; }
+.bank-product small, .bank-account small, .bank-history small { display: block; margin-top: 3px; color: #596782; }
+.bank-rate { color: #405bba; font-size: 20px; line-height: 1.2; text-align: right; white-space: nowrap; }
+.bank-rate small { font-size: 11px; }
+.bank-account p, .bank-confirm p { margin: 8px 0; font-size: 14px; line-height: 1.6; }
+.bank-account .btn { margin-top: 5px; }
+.bank-progress { display: block; width: 100%; height: 9px; margin: 9px 0; accent-color: var(--green); }
+.bank-confirm .bank-quote { background: #eef1ff; color: #334c8b; border-radius: 10px; padding: 10px 12px; font-weight: 750; }
+.bank-history { list-style: none; padding: 0; margin: 0; }
+.bank-history li { display: flex; justify-content: space-between; gap: 10px; padding: 9px 0; border-top: 1px solid var(--line); }
+.bank-history li > strong { color: #21634e; text-align: right; }
+.bank-message { margin-top: 12px; color: #334c8b; font-size: 14px; font-weight: 750; line-height: 1.5; }
+.bank-message:empty { margin: 0; }
+@media (max-width: 450px) {
+  .bank-entry { flex-direction: column; gap: 3px; padding: 5px 7px; font-size: 11px; }
+  .bank-dialog { padding: 16px; }
+  .bank-products, .bank-accounts { grid-template-columns: 1fr; }
+}
+
 .study-room-top {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(240px, .55fr);

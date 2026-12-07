@@ -8,8 +8,14 @@ const miniroomWindow = document.querySelector('#miniroom-window');
 const miniroomTitle = miniroomWindow.querySelector('#miniroom-title');
 const miniroomStars = miniroomWindow.querySelector('#miniroom-stars');
 const miniroomStudio = miniroomWindow.querySelector('#miniroom-studio');
+const bank = window.haruBank;
+const bankDialog = document.querySelector('#bank-dialog');
+const bankBody = bankDialog.querySelector('.bank-body');
+const bankWallet = bankDialog.querySelector('.bank-wallet');
 const roomThumbnails = new Map();
 let activeRoom = null;
+let activeBank = null;
+const pendingBankSettlements = new Set();
 const KEY='harugongbu-demo-v1';
 const INITIAL_PARENT_PIN = '1234';
 // Reserve a document outside the date-prefixed completion keys under the existing account rules.
@@ -93,6 +99,7 @@ function setView(view, childId = null) {
   } else lockParentAccess();
   if (view !== 'child' || state.childId !== childId) clearStreakCelebration();
   closeMiniroom();
+  closeBank();
   state.view = view;
   state.childId = childId;
   if (view === 'child') resetDate();
@@ -118,7 +125,7 @@ function mutateDemo(change) {
 }
 function startDemo(){if(state.mode==='cloud')return;unsubscribe();lockParentAccess();Object.assign(state,loadDemo(),{mode:'demo',view:'home',childId:null});render();}
 function unsubscribe(){unsubs.forEach(fn=>fn());unsubs=[];}
-function clearData(){lockParentAccess();clearStreakCelebration();celebratedStreaks.clear();state.children=[];state.tasks=[];state.checks={};state.childId=null;roomThumbnails.clear();}
+function clearData(){lockParentAccess();closeBank();clearStreakCelebration();celebratedStreaks.clear();state.children=[];state.tasks=[];state.checks={};state.childId=null;roomThumbnails.clear();}
 function cloudPath(collection,id){return fb.doc(fb.db,'users',user.uid,collection,id);}
 function lockParentAccess() {
   parentUnlocked = false;
@@ -274,6 +281,26 @@ async function updateChild(id, fields) {
   return fb.updateDoc(cloudPath('children', id), fields);
 }
 
+async function changeChildRecord(childId, change) {
+  if (state.mode === 'demo') {
+    return mutateDemo(data => {
+      const child = data.children.find(entry => entry.id === childId);
+      if (!child) throw new Error('아동 정보를 찾을 수 없습니다.');
+      const result = change(child);
+      Object.assign(child, result.fields);
+      return result;
+    });
+  }
+  const childRef = cloudPath('children', childId);
+  return fb.runTransaction(fb.db, async transaction => {
+    const snapshot = await transaction.get(childRef);
+    if (!snapshot.exists()) throw new Error('아동 정보를 찾을 수 없습니다.');
+    const result = change(snapshot.data());
+    if (Object.keys(result.fields ?? {}).length) transaction.update(childRef, result.fields);
+    return result;
+  });
+}
+
 function wasStarAwarded(check) {
   // Older rewarded checks used a boolean completed flag and kept the star on undo.
   return check?.starAwarded ?? (typeof check?.completed === 'boolean');
@@ -304,6 +331,9 @@ function earnedBonuses(checks, date, includeWeek) {
 
 function checkChange(child, task, date, previous, completed, earns = {}) {
   if (isComplete(previous) === completed) return null;
+  const bankDay = bank.date();
+  const fields = bank.settle(child, bankDay);
+  const settled = { ...child, ...fields };
   const weekStart = monday(date);
   const paidDaily = child.dailyBonuses?.[date] ?? 0;
   const paidWeekly = weeklyBonusAmount(child, weekStart);
@@ -313,8 +343,8 @@ function checkChange(child, task, date, previous, completed, earns = {}) {
   const weeklyBonusDelta = weeklyAward - paidWeekly;
   const taskDelta = (Number(completed) - Number(wasStarAwarded(previous))) * STARS_PER_TASK;
   const delta = taskDelta + dailyBonusDelta + weeklyBonusDelta;
-  const stars = starTotal(child) + delta;
-  const fields = delta ? { stars } : {};
+  const stars = starTotal(settled) + delta;
+  if (delta) fields.stars = stars;
   for (const [field, period, award, difference] of [
     ['dailyBonuses', date, dailyAward, dailyBonusDelta],
     ['weeklyBonuses', weekStart, weeklyAward, weeklyBonusDelta]
@@ -324,6 +354,7 @@ function checkChange(child, task, date, previous, completed, earns = {}) {
     if (award) fields[field][period] = award;
     else delete fields[field][period];
   }
+  if (delta > 0) Object.assign(fields, bank.settle({ ...child, ...fields }, bankDay));
   return {
     record: { taskId: task.id, childId: task.childId, date, completed, starAwarded: completed },
     fields, delta, taskDelta, dailyBonusDelta, weeklyBonusDelta, stars,
@@ -382,7 +413,7 @@ async function saveTaskCheck(task, date, completed) {
     }
     const change = checkChange(child, task, date, previous, completed, earns);
     transaction.set(checkRef, change.record);
-    if (change.delta) transaction.update(childRef, change.fields);
+    if (Object.keys(change.fields).length) transaction.update(childRef, change.fields);
     return change;
   });
 }
@@ -468,6 +499,8 @@ function render() {
   renderPage();
   renderRoomThumbnails();
   refreshMiniroom();
+  refreshBank();
+  syncBanks();
 }
 
 function renderPage() {
@@ -556,7 +589,7 @@ function renderChild(){
  const weeklyBonusNote = weeklyBonus
    ? `주간 보너스 별 <strong>${weeklyBonus}개</strong>를 받았어요! ★`
    : `주간 계획을 모두 달성하면 <strong>보너스 별 ${WEEKLY_BONUS_STARS}개</strong>를 더 받을 수 있어요.`;
- app.innerHTML=`<div class="wrap"><button class="back" data-action="home">← 홈으로</button><div class="child-heading room-heading">${profileImage(c, 'avatar')}<div class="room-title"><h1 tabindex="-1">${e(c.name)}의 공부방</h1><p>${e(c.grade||'나의 학습 계획')} · 오늘 할 공부를 하나씩 체크해요.</p></div><div class="room-actions">${dailyStreakCard(c)}${starBadge(c)}</div></div><div class="study-room-top">${renderDaily(c)}${renderRoomPanel(c)}</div><div class="top-grid">${renderCalendar(c)}<section class="panel week-metrics"><div><div class="panel-head"><h2>주간 학습 현황</h2></div><small>${shortDate(dates[0])} ~ ${shortDate(dates[6])} · 월~일</small><div class="big-stat">${n.total?n.pct+'%':'–'}</div><strong>주간 계획 달성률</strong>${bar(n.pct)}<p class="summary-note">${n.total?(n.complete===n.total?'모든 공부를 완료했어요!':`선택한 주의 전체 계획 ${n.total}개 중 ${n.complete}개 완료했어요.`):'선택한 주에는 등록된 공부가 없어요.'}</p><p class="summary-note">${weeklyBonusNote}</p></div><div class="stats"><div class="stat"><strong>${n.complete}</strong><small>완료</small></div><div class="stat"><strong>${n.total}</strong><small>전체 계획</small></div><div class="stat"><strong>${n.total-n.complete}</strong><small>남은 계획</small></div></div></section></div><section class="panel week-panel"><div class="panel-head"><div><h2>주간 학습 대시보드</h2><p>한 주의 공부 기록을 확인해요. 완료 체크는 오늘의 공부에서만 할 수 있어요.</p></div><div class="week-nav"><button class="arrow" data-action="week" data-n="-7" aria-label="이전 주">‹</button><strong>${shortDate(dates[0])} ~ ${shortDate(dates[6])}</strong><button class="arrow" data-action="week" data-n="7" aria-label="다음 주">›</button></div></div>${rows.length?`<div class="table-scroll"><table class="week-table"><thead><tr><th>학습 과제</th>${dates.map((d,i)=>`<th class="${d===state.date?'selected-col':''}"><button class="day-header" data-action="date" data-date="${d}">${DAYS[i]}<small>${shortDate(d)}</small></button></th>`).join('')}</tr></thead><tbody>${rows.map(t=>`<tr><td><span class="subject">${e(t.subject)}</span><span class="task-name">${e(t.title)}</span></td>${dates.map(d=>`<td class="${d===state.date?'selected-col':''}">${weekStatus(t,d)}</td>`).join('')}</tr>`).join('')}<tr class="foot-row"><td>일일 달성 현황</td>${dates.map(d=>{let x=count(c.id,[d]);return `<td class="${d===state.date?'selected-col':''}">${x.total?`${x.complete}/${x.total}`:'–'}</td>`;}).join('')}</tr></tbody></table></div><div class="legend"><span>✓ 완료</span><span>미완료: 공부하지 않은 계획</span><span>예정: 미래 계획</span><span>– 계획 없음</span></div>`:'<div class="empty">이 주의 학습 계획이 없어요.</div>'}</section></div>`;
+ app.innerHTML=`<div class="wrap"><button class="back" data-action="home">← 홈으로</button><div class="child-heading room-heading">${profileImage(c, 'avatar')}<div class="room-title"><h1 tabindex="-1">${e(c.name)}의 공부방</h1><p>${e(c.grade||'나의 학습 계획')} · 오늘 할 공부를 하나씩 체크해요.</p></div><div class="room-actions">${dailyStreakCard(c)}<button type="button" class="bank-entry" data-action="open-bank" aria-haspopup="dialog"><span aria-hidden="true">🏦</span>별빛 은행</button>${starBadge(c)}</div></div><div class="study-room-top">${renderDaily(c)}${renderRoomPanel(c)}</div><div class="top-grid">${renderCalendar(c)}<section class="panel week-metrics"><div><div class="panel-head"><h2>주간 학습 현황</h2></div><small>${shortDate(dates[0])} ~ ${shortDate(dates[6])} · 월~일</small><div class="big-stat">${n.total?n.pct+'%':'–'}</div><strong>주간 계획 달성률</strong>${bar(n.pct)}<p class="summary-note">${n.total?(n.complete===n.total?'모든 공부를 완료했어요!':`선택한 주의 전체 계획 ${n.total}개 중 ${n.complete}개 완료했어요.`):'선택한 주에는 등록된 공부가 없어요.'}</p><p class="summary-note">${weeklyBonusNote}</p></div><div class="stats"><div class="stat"><strong>${n.complete}</strong><small>완료</small></div><div class="stat"><strong>${n.total}</strong><small>전체 계획</small></div><div class="stat"><strong>${n.total-n.complete}</strong><small>남은 계획</small></div></div></section></div><section class="panel week-panel"><div class="panel-head"><div><h2>주간 학습 대시보드</h2><p>한 주의 공부 기록을 확인해요. 완료 체크는 오늘의 공부에서만 할 수 있어요.</p></div><div class="week-nav"><button class="arrow" data-action="week" data-n="-7" aria-label="이전 주">‹</button><strong>${shortDate(dates[0])} ~ ${shortDate(dates[6])}</strong><button class="arrow" data-action="week" data-n="7" aria-label="다음 주">›</button></div></div>${rows.length?`<div class="table-scroll"><table class="week-table"><thead><tr><th>학습 과제</th>${dates.map((d,i)=>`<th class="${d===state.date?'selected-col':''}"><button class="day-header" data-action="date" data-date="${d}">${DAYS[i]}<small>${shortDate(d)}</small></button></th>`).join('')}</tr></thead><tbody>${rows.map(t=>`<tr><td><span class="subject">${e(t.subject)}</span><span class="task-name">${e(t.title)}</span></td>${dates.map(d=>`<td class="${d===state.date?'selected-col':''}">${weekStatus(t,d)}</td>`).join('')}</tr>`).join('')}<tr class="foot-row"><td>일일 달성 현황</td>${dates.map(d=>{let x=count(c.id,[d]);return `<td class="${d===state.date?'selected-col':''}">${x.total?`${x.complete}/${x.total}`:'–'}</td>`;}).join('')}</tr></tbody></table></div><div class="legend"><span>✓ 완료</span><span>미완료: 공부하지 않은 계획</span><span>예정: 미래 계획</span><span>– 계획 없음</span></div>`:'<div class="empty">이 주의 학습 계획이 없어요.</div>'}</section></div>`;
 }
 function renderAdmin(){app.innerHTML=`<div class="wrap"><button class="back" data-action="home">← 홈으로</button><div class="intro"><h1>부모 관리자</h1><p>아이를 등록하고, 반복하거나 특정 날짜에 할 공부를 설정해요.</p></div><section class="panel"><div class="panel-head"><h2>등록된 아동</h2><div class="actions"><button class="btn" data-action="change-parent-pin">PIN 변경</button><button class="btn primary" data-action="add-child">+ 아동 추가</button></div></div>${state.children.map(c=>`<div class="admin-card"><div class="admin-child">${profileImage(c, 'avatar')}<div><h3>${e(c.name)}</h3><small>${e(c.grade||'학년 미설정')}</small></div></div><div class="actions"><button class="btn tiny ghost" data-action="plans" data-id="${e(c.id)}">학습 계획 관리</button><button class="btn tiny" data-action="edit-child" data-id="${e(c.id)}">정보 수정</button><button class="btn tiny danger" data-action="delete-child" data-id="${e(c.id)}">삭제</button></div></div>`).join('')||'<div class="empty">등록된 아동이 없습니다.</div>'}</section></div>`;}
 function renderPlans(){let c=selectedChild(),repeat=state.tasks.filter(t=>t.childId===c.id&&t.type==='repeat').sort(sortTasks),once=state.tasks.filter(t=>t.childId===c.id&&t.type==='once').sort((a,b)=>a.date.localeCompare(b.date));app.innerHTML=`<div class="wrap"><button class="back" data-action="admin">← 부모 관리자</button><div class="child-heading">${profileImage(c, 'avatar')}<div><h1>${e(c.name)}의 학습 계획</h1><p>반복 과제와 일회성 과제를 관리해요.</p></div></div><div class="notice">과제를 수정하면 과거 달력에도 변경된 계획이 반영될 수 있습니다. 완료 기록은 과제 ID에 연결되어 저장됩니다.</div><section class="panel"><div class="panel-head"><h2>요일별 반복 과제</h2><button class="btn primary" data-action="add-task" data-type="repeat">+ 과제 추가</button></div>${repeat.length?`<div class="table-scroll"><table class="plan-table"><thead><tr><th>학습 과제</th>${DAYS.map(d=>`<th>${d}</th>`).join('')}<th>관리</th></tr></thead><tbody>${repeat.map(t=>`<tr><td><span class="subject">${e(t.subject)}</span><strong>${e(t.title)}</strong><div><small>${e(t.start)} ~ ${e(t.end||'계속')}</small></div></td>${DAYS.map((_,i)=>`<td>${t.days.includes(i)?'<span class="plan-mark">●</span>':'–'}</td>`).join('')}<td><div class="actions"><button class="btn tiny" data-action="edit-task" data-id="${e(t.id)}">수정</button><button class="btn tiny danger" data-action="delete-task" data-id="${e(t.id)}">삭제</button></div></td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">반복 과제가 없습니다.</div>'}</section><section class="panel"><div class="panel-head"><h2>특정 날짜 과제</h2><button class="btn primary" data-action="add-task" data-type="once">+ 과제 추가</button></div>${once.map(t=>`<div class="one-time"><div><small>${e(t.date)} · ${e(t.subject)}</small><h3>${e(t.title)}</h3></div><div class="actions"><button class="btn tiny" data-action="edit-task" data-id="${e(t.id)}">수정</button><button class="btn tiny danger" data-action="delete-task" data-id="${e(t.id)}">삭제</button></div></div>`).join('')||'<div class="empty">특정 날짜에 등록한 과제가 없습니다.</div>'}</section></div>`;}
@@ -627,6 +660,216 @@ function starBadge(child) {
   </span>`;
 }
 
+function syncBanks() {
+  if (!state.mode) return;
+  const day = bank.date();
+  for (const child of state.children) {
+    const key = `${user?.uid ?? 'demo'}/${child.id}`;
+    if (pendingBankSettlements.has(key) || !Object.keys(bank.settle(child, day)).length) continue;
+    pendingBankSettlements.add(key);
+    changeChildRecord(child.id, current => ({ fields: bank.settle(current, day) }))
+      .catch(error => console.error(error))
+      .finally(() => pendingBankSettlements.delete(key));
+  }
+}
+
+const bankNumber = number => number.toLocaleString('ko-KR');
+const bankDateLabel = day => day.replaceAll('-', '.');
+
+function openBank() {
+  const child = selectedChild();
+  if (state.view !== 'child' || !child || bankDialog.open) return;
+  activeBank = { childId: child.id, mode: state.mode, uid: user?.uid, amount: '', message: '' };
+  refreshBank();
+  bankDialog.showModal();
+  bankDialog.querySelector('#bank-title').focus();
+  syncBanks();
+}
+
+function closeBank() {
+  activeBank = null;
+  if (bankDialog.open) bankDialog.close();
+}
+
+function refreshBank(force = false) {
+  const session = activeBank;
+  if (!session) return;
+  const child = selectedChild();
+  if (state.view !== 'child' || child?.id !== session.childId || state.mode !== session.mode || user?.uid !== session.uid) {
+    closeBank();
+    return;
+  }
+  const signature = JSON.stringify([child.name, child.stars, child.starBank, bank.date()]);
+  if (!force && session.signature === signature) return;
+  session.signature = signature;
+  bankWallet.innerHTML = `<span>${e(child.name)} · 쓸 수 있는 별</span>${starBadge(child)}`;
+  bankDialog.querySelector('.bank-close').disabled = Boolean(session.busy);
+  bankDialog.querySelector('.bank-message').textContent = session.message;
+
+  const saved = bank.ledger(child);
+  const product = bank.findProduct(session.productId);
+  const closing = saved.accounts.find(account => account.id === session.cancelId);
+  if (product) {
+    bankBody.innerHTML = renderBankForm(product, session, child);
+    updateBankQuote();
+  } else if (closing) {
+    bankBody.innerHTML = `
+      <section class="bank-confirm" aria-labelledby="bank-screen-title">
+        <h3 id="bank-screen-title" tabindex="-1">중도 해지할까요?</h3>
+        <p>${bank.findProduct(closing.productId).name}에 넣은 별 <strong>${bankNumber(closing.principal)}개</strong>가 돌아와요. 이자는 0개예요.</p>
+        <div class="form-actions">
+          <button type="button" class="btn" data-bank-action="back" ${session.busy ? 'disabled' : ''}>계속 저금하기</button>
+          <button type="button" class="btn danger" data-bank-action="confirm-cancel" ${session.busy ? 'disabled' : ''}>${session.busy ? '처리 중…' : '해지하기'}</button>
+        </div>
+      </section>`;
+  } else {
+    bankBody.innerHTML = renderBankOverview(saved);
+  }
+}
+
+function renderBankOverview({ accounts, history }) {
+  return `
+    <section class="bank-section" aria-labelledby="bank-screen-title">
+      <h3 id="bank-screen-title" tabindex="-1">내 통장</h3>
+      ${accounts.length ? `<div class="bank-accounts">${accounts.map(account => {
+        const product = bank.findProduct(account.productId);
+        const receives = account.principal + (account.missed ? 0 : account.interest);
+        return `<article class="bank-account">
+          <div><strong>${product.name}</strong><small>${bankDateLabel(account.maturesOn)} 만기</small></div>
+          ${account.installment
+            ? `<p>모은 별 ${bankNumber(account.principal)}개 · ${account.paid}/${account.days}회 납입${account.missed ? ` · <strong>미납 ${account.missed}회</strong>` : ''}</p><progress class="bank-progress" value="${account.paid}" max="${account.days}" aria-label="적금 납입률"></progress>${account.missed ? '<small>만기에 납입한 별을 돌려받아요.</small>' : ''}`
+            : `<p>맡긴 별 ${bankNumber(account.principal)}개 · 만기 수령 ${bankNumber(receives)}개</p>`}
+          <button type="button" class="btn tiny" data-bank-action="cancel" data-id="${e(account.id)}">중도 해지</button>
+        </article>`;
+      }).join('')}</div>` : '<p class="bank-empty">아직 가입한 상품이 없어요.</p>'}
+    </section>
+    <section class="bank-section" aria-labelledby="bank-products-title">
+      <h3 id="bank-products-title">은행 상품</h3>
+      <div class="bank-products">${bank.products.map(product => `
+        <button type="button" class="bank-product" data-bank-action="choose" data-id="${product.id}">
+          <span><strong>${product.name}</strong><small>${product.installment ? `매일 별 ${product.installment}개 자동 납입` : '별을 한 번에 맡겨요'}</small></span>
+          <span class="bank-rate"><small>월이율</small><strong>${product.rate}%</strong></span>
+        </button>`).join('')}</div>
+    </section>
+    ${history.length ? `<section class="bank-section" aria-labelledby="bank-history-title">
+      <h3 id="bank-history-title">최근 내역</h3>
+      <ul class="bank-history">${history.map(item => `<li><span><strong>${bank.findProduct(item.productId).name} ${item.status === 'matured' ? '만기' : '중도 해지'}</strong>
+        <small>${bankDateLabel(item.day)} · 이자 ${bankNumber(item.interest)}개</small></span>
+        <strong>+별 ${bankNumber(item.principal + item.interest)}개</strong></li>`).join('')}</ul>
+    </section>` : ''}`;
+}
+
+function renderBankForm(product, session, child) {
+  const { days, rate, installment } = product;
+  const maturity = bankDateLabel(bank.shift(bank.date(), days));
+  const disabled = session.busy ? 'disabled' : '';
+  return `<form id="bank-open-form" class="bank-confirm" data-id="${product.id}">
+    <h3 id="bank-screen-title" tabindex="-1">${product.name} 가입</h3>
+    <p>월이율 ${rate}% · 단리 · ${maturity} 만기</p>
+    ${installment ? `<p>가입하는 날 첫 별 ${installment}개가 빠져나가고, 이후 매일 자동 납입돼요. 하루가 끝날 때까지 별이 부족하면 미납으로 기록돼요. ${days}회를 모두 납입하면 이자를 받아요.</p>`
+      : `<label class="field"><span>맡길 별</span><input name="amount" type="number" min="1" max="${starBalance(child)}" step="1" inputmode="numeric" required value="${e(session.amount)}" ${disabled}></label>`}
+    <p class="bank-quote" aria-live="polite"></p>
+    <p>만기 전에 해지하면 넣은 별만 돌려받아요.</p>
+    <div class="form-actions">
+      <button type="button" class="btn" data-bank-action="back" ${disabled}>뒤로</button>
+      <button type="submit" class="btn primary" ${disabled}>${session.busy ? '가입 중…' : '가입하기'}</button>
+    </div>
+  </form>`;
+}
+
+function updateBankQuote() {
+  const form = bankBody.querySelector('#bank-open-form');
+  if (!form || !activeBank) return;
+  const product = bank.findProduct(form.dataset.id);
+  const input = form.elements.amount;
+  if (input) activeBank.amount = input.value;
+  const terms = bank.quote(product, input?.valueAsNumber);
+  const required = product.installment || terms?.principal || 1;
+  form.querySelector('[type="submit"]').disabled = activeBank.busy || !terms || starBalance(selectedChild()) < required;
+  form.querySelector('.bank-quote').textContent = terms
+    ? `만기 예상 별 ${bankNumber(terms.total)}개 · 이자 ${bankNumber(terms.interest)}개`
+    : '맡길 별을 입력하면 만기 수령액이 보여요.';
+}
+
+async function applyBankAction(action) {
+  const session = activeBank;
+  if (!session || session.busy) return;
+  session.busy = true;
+  session.message = '';
+  refreshBank(true);
+  try {
+    const result = await changeChildRecord(session.childId, child => {
+      const day = bank.date();
+      const settled = bank.settle(child, day);
+      const current = { ...child, ...settled };
+      const next = action(current, day);
+      const fields = { ...settled, ...next.fields };
+      if (next.status === 'cancelled') Object.assign(fields, bank.settle({ ...current, ...fields }, day));
+      return { ...next, fields };
+    });
+    if (activeBank !== session) return;
+    if (result.status === 'insufficient') {
+      session.message = '쓸 수 있는 별이 부족해요.';
+    } else if (result.status === 'invalid') {
+      session.message = '맡길 별을 다시 확인해 주세요.';
+    } else {
+      session.productId = session.cancelId = null;
+      session.amount = '';
+      session.message = {
+        opened: '가입했어요. 내 통장에서 확인해 보세요.',
+        cancelled: `해지했어요. 넣은 별 ${bankNumber(result.principal ?? 0)}개가 돌아왔어요.`,
+        closed: '이미 정산된 상품이에요. 최근 내역을 확인해 주세요.'
+      }[result.status];
+    }
+  } catch (error) {
+    console.error(error);
+    session.message = '저장하지 못했어요. 연결을 확인한 뒤 다시 시도해 주세요.';
+  } finally {
+    session.busy = false;
+    if (activeBank === session) {
+      refreshBank(true);
+      bankBody.querySelector('h3')?.focus();
+    }
+  }
+}
+
+bankDialog.addEventListener('click', event => {
+  const button = event.target.closest('[data-bank-action]');
+  const session = activeBank;
+  if (!button || !session || session.busy) return;
+  const { bankAction, id } = button.dataset;
+  if (bankAction === 'close') return closeBank();
+  if (bankAction === 'confirm-cancel') {
+    const accountId = session.cancelId;
+    return void applyBankAction((child, day) => bank.cancel(child, accountId, day));
+  }
+  session.productId = bankAction === 'choose' ? id : null;
+  session.cancelId = bankAction === 'cancel' ? id : null;
+  session.amount = '';
+  session.message = '';
+  refreshBank(true);
+  bankBody.querySelector('h3')?.focus();
+});
+
+bankDialog.addEventListener('input', updateBankQuote);
+bankDialog.addEventListener('submit', event => {
+  event.preventDefault();
+  const form = event.target;
+  const productId = form.dataset.id;
+  const amount = form.elements.amount?.valueAsNumber;
+  const id = uid();
+  void applyBankAction((child, day) => bank.open(child, { productId, amount, id }, day));
+});
+
+bankDialog.addEventListener('cancel', event => {
+  event.preventDefault();
+  if (!activeBank?.busy) closeBank();
+});
+
+bankDialog.addEventListener('close', () => {
+  if (!bankDialog.open && state.view === 'child') app.querySelector('[data-action="open-bank"]')?.focus({ preventScroll: true });
+});
+
 function openMiniroom() {
   const child = selectedChild();
   if (state.view !== 'child' || !child || miniroomWindow.open) return;
@@ -681,26 +924,16 @@ function refreshMiniroom() {
 
 async function changeRoomChild(session, change) {
   if (!roomChild(session)) throw new Error('열린 미니룸을 찾을 수 없습니다.');
-  const apply = child => {
-    const result = change(child);
-    if (result.fields) Object.assign(child, result.fields);
-    const type = profileType({ ...child, id: session.childId });
-    return { status: result.status, data: roomData.stateFor(child, type), fields: result.fields };
-  };
-  if (session.mode === 'demo') {
-    return mutateDemo(data => {
-      const child = data.children.find(entry => entry.id === session.childId);
-      if (!child) throw new Error('아동 정보를 찾을 수 없습니다.');
-      return apply(child);
-    });
-  }
-  const childRef = cloudPath('children', session.childId);
-  return fb.runTransaction(fb.db, async transaction => {
-    const snapshot = await transaction.get(childRef);
-    if (!snapshot.exists()) throw new Error('아동 정보를 찾을 수 없습니다.');
-    const result = apply(snapshot.data());
-    if (result.fields) transaction.update(childRef, result.fields);
-    return result;
+  return changeChildRecord(session.childId, child => {
+    const bankFields = bank.settle(child, bank.date());
+    const current = { ...child, ...bankFields, id: session.childId };
+    const result = change(current);
+    const fields = { ...bankFields, ...result.fields };
+    return {
+      status: result.status,
+      data: roomData.stateFor({ ...current, ...fields }, profileType(current)),
+      fields
+    };
   });
 }
 
@@ -899,6 +1132,7 @@ document.addEventListener('click', async event => {
     case 'toggle': await toggle(id, date); break;
     case 'add-child': childDialog(); break;
     case 'edit-child': childDialog(id); break;
+    case 'open-bank': openBank(); break;
     case 'enter-miniroom': openMiniroom(); break;
     case 'close-miniroom': await requestRoomClose(); break;
     case 'delete-child': await deleteChild(id); break;
@@ -920,7 +1154,7 @@ miniroomWindow.addEventListener('close', () => {
   if (state.view === 'child') app.querySelector('[data-action="enter-miniroom"]')?.focus({ preventScroll: true });
 });
 let lastToday=today();
-function refreshDateBoundary(){const current=today();if(current===lastToday)return;const wasToday=state.date===lastToday;lastToday=current;if(state.view==='child'&&wasToday)resetDate();if(state.view==='home'||state.view==='child')render();}
+function refreshDateBoundary(){const current=today();if(current===lastToday){syncBanks();refreshBank();return;}const wasToday=state.date===lastToday;lastToday=current;if(state.view==='child'&&wasToday)resetDate();if(state.view==='home'||state.view==='child')render();}
 window.addEventListener('focus',refreshDateBoundary);
 window.addEventListener('storage', event => {
   if (state.mode !== 'demo' || event.key !== KEY) return;
