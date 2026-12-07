@@ -733,6 +733,11 @@ function refreshBank(force = false) {
 }
 
 function renderBankOverview({ accounts, history }) {
+  const productCard = product => `
+    <button type="button" class="bank-product" data-bank-action="choose" data-id="${product.id}">
+      <span><strong>${product.name}</strong><small>${product.installment ? `매일 별 ${product.installment}개 자동 납입` : '별을 한 번에 맡겨요'}</small></span>
+      <span class="bank-rate"><small>월이율</small><strong>${product.rate}%</strong></span>
+    </button>`;
   return `
     <section class="bank-section" aria-labelledby="bank-screen-title">
       <h3 id="bank-screen-title" tabindex="-1">내 통장</h3>
@@ -750,11 +755,20 @@ function renderBankOverview({ accounts, history }) {
     </section>
     <section class="bank-section" aria-labelledby="bank-products-title">
       <h3 id="bank-products-title">은행 상품</h3>
-      <div class="bank-products">${bank.products.map(product => `
-        <button type="button" class="bank-product" data-bank-action="choose" data-id="${product.id}">
-          <span><strong>${product.name}</strong><small>${product.installment ? `매일 별 ${product.installment}개 자동 납입` : '별을 한 번에 맡겨요'}</small></span>
-          <span class="bank-rate"><small>월이율</small><strong>${product.rate}%</strong></span>
-        </button>`).join('')}</div>
+      <div class="bank-products">
+        <section class="bank-product-group" aria-labelledby="bank-deposit-title">
+          <h4 id="bank-deposit-title">예금</h4>
+          <div class="bank-product-list">${bank.products.filter(product => !product.installment).map(productCard).join('')}</div>
+        </section>
+        <section class="bank-product-group" aria-labelledby="bank-savings-title">
+          <h4 id="bank-savings-title">적금</h4>
+          <div class="bank-product-list">
+            ${bank.products.filter(product => product.installment).map(productCard).join('')}
+            <p class="bank-product-placeholder">추가 상품 준비 중</p>
+            <p class="bank-product-placeholder">추가 상품 준비 중</p>
+          </div>
+        </section>
+      </div>
     </section>
     ${history.length ? `<section class="bank-section" aria-labelledby="bank-history-title">
       <h3 id="bank-history-title">최근 내역</h3>
