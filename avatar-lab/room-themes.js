@@ -82,4 +82,59 @@ const roomThemes = {
       frame: { corner: 3, outer: '#a5b7ad', rim: '#f6f3e7', inner: '#97b8b2' }
     }
   },
+  'balloon-harbor': {
+    outside: ['#f7fbff', '#deedf8'], walls: ['#cdeaf8', '#a6d6eb', '#b4dcec', '#90bedb'],
+    trim: ['#fffcf2', '#fbf6e7', '#e6eee8'], floor: ['#efcea1', '#f5dcb6', '#efd3ae', '#f5d7b1', '#eacc9f'],
+    floorEdge: '#bd906b', wallPattern: 'stripes',
+    window: {
+      crop: [0, 0, 1200, 500], width: 428, x: .115, top: 306,
+      frame: { corner: 56, outer: '#619abe', rim: '#fffdf1', inner: '#90c1d7' }
+    }
+  },
+  'moon-hanok': {
+    outside: ['#eceaec', '#e0e4ec'], walls: ['#d3c9a8', '#b3ad95', '#bab49b', '#a4a38f'],
+    trim: ['#774635', '#6b3f32', '#623b32'], floor: ['#ad7756', '#b8815f', '#b78056', '#aa6d4d', '#bd8967'],
+    floorEdge: '#693c33', wallPattern: 'beams',
+    window: {
+      crop: [0, 0, 1200, 500], width: 404, x: .32, top: 285,
+      frame: { corner: 2, outer: '#4e302a', rim: '#985e41', inner: '#56382e' }
+    }
+  },
+  'festival-wheel': {
+    outside: ['#f7ecf6', '#eddaed'], walls: ['#b89ac7', '#937caa', '#9c8ab3', '#83719d'],
+    trim: ['#f5d3a2', '#f0c49d', '#dbad94'], floor: ['#d89c91', '#e2ac9d', '#d29890', '#dca59e', '#e6b1a6'],
+    floorEdge: '#9d6665', wallPattern: 'panels',
+    window: {
+      crop: [0, 0, 1200, 500], width: 460, x: .18, top: 310,
+      frame: { corner: 19, outer: '#603b60', rim: '#ffe1a2', inner: '#b36c71' }
+    }
+  },
+  'sugar-village': {
+    outside: ['#fff5ee', '#f9e7ed'], walls: ['#ffe0df', '#ebb6bf', '#f4c8c9', '#dea9b1'],
+    trim: ['#fff3df', '#fce7d5', '#f8dfca'], floor: ['#faebd6', '#bae3d5'],
+    floorEdge: '#a98070', tiles: true, wallPattern: 'checks',
+    window: {
+      crop: [0, 0, 1200, 500], width: 390, x: .105, top: 290,
+      frame: { corner: 35, outer: '#af624f', rim: '#fff6de', inner: '#d59773' }
+    }
+  },
+  'windmill-meadow': {
+    outside: ['#f8f8e3', '#e7efd8'], walls: ['#f4edbb', '#e5d99c', '#eadfab', '#d4c58c'],
+    trim: ['#769f79', '#70906e', '#608366'], floor: ['#c4925c', '#d6a86e', '#cca067', '#d4a36b', '#c69760'],
+    floorEdge: '#986641', wallPattern: 'panels',
+    window: {
+      crop: [0, 0, 1200, 500], width: 418, x: .31, top: 301,
+      frame: { corner: 7, outer: '#51775a', rim: '#fffae2', inner: '#789c70' }
+    }
+  },
+  'saturn-orbit': {
+    outside: ['#e6e9f3', '#c7d2e7'], walls: ['#49537e', '#273555', '#414b73', '#2d3759'],
+    trim: ['#aab7d8', '#919bc5', '#7f8cb8'], floor: ['#6676a1', '#788ab1', '#7082ab', '#60719b'],
+    floorEdge: '#34416a', tiles: true,
+    wallPanel: { base: '#253153', edge: '#8297c7', inset: '#344169', light: '#8df2ff' },
+    window: {
+      crop: [0, 0, 1200, 500], width: 476, x: .17, top: 315,
+      frame: { corner: 54, outer: '#1a2442', rim: '#bbccea', inner: '#536c99' }
+    }
+  },
 };

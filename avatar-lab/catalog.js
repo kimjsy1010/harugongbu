@@ -259,6 +259,12 @@ const labCatalog = {
     {"id": "aurora-observatory", "label": "오로라 천문대", "image": "배경_오로라천문대.webp"},
     {"id": "deep-sea-observatory", "label": "심해 관측실", "image": "배경_심해관측실.webp"},
     {"id": "hospital-exam-room", "label": "병원 진료실"},
+    {"id": "balloon-harbor", "label": "열기구 하늘방", "image": "balloon-harbor.webp"},
+    {"id": "moon-hanok", "label": "달빛 한옥방", "image": "moon-hanok.webp"},
+    {"id": "festival-wheel", "label": "노을 놀이공원", "image": "festival-wheel.webp"},
+    {"id": "sugar-village", "label": "달콤한 과자 마을", "image": "sugar-village.webp"},
+    {"id": "windmill-meadow", "label": "풍차 목장방", "image": "windmill-meadow.webp"},
+    {"id": "saturn-orbit", "label": "토성 우주정거장", "image": "saturn-orbit.webp"},
   ] },
   furniture: { label: "가구", items: [
     { id: 'low-bookcase', label: '낮은 책장', home: { x: 0.625, depth: 0.19 } },
