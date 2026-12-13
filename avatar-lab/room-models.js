@@ -347,6 +347,250 @@ const roomModels = (() => {
     surface([[left+.012,front-.008,55], [x,front-.008,54], [right-.012,front-.008,55]], null, '#f3cbb7');
   }
 
+  function motif(ctx, path, fill, line, thickness = 1.5) {
+    if (typeof path === 'string') path = new Path2D(path);
+    if (fill) { ctx.fillStyle = fill; ctx.fill(path); }
+    if (line) { ctx.strokeStyle = line; ctx.lineWidth = thickness; ctx.stroke(path); }
+  }
+
+  function panel(ctx, x, y, w, h, r, fill, line) {
+    const path = new Path2D();
+    path.roundRect(x, y, w, h, r);
+    motif(ctx, path, fill, line);
+  }
+
+  function starShape(x, y, size) {
+    const path = new Path2D();
+    for (let i = 0; i < 10; i++) {
+      const a = Math.PI * i / 5;
+      const r = i % 2 ? size * .51 : size;
+      path.lineTo(x + r * Math.sin(a), y - r * Math.cos(a));
+    }
+    path.closePath();
+    return path;
+  }
+
+  function cloudSofa({ box, upright, cylinder }, { x, left, right, back, front }) {
+    const sky = fabric('#87bddb', '#c7e5ee', '#6499bb');
+    const piping = '#657f9a';
+    for (const d of [back + .032, front - .032]) {
+      for (const u of [left + .029, right - .029]) cylinder(u, d, .009, .012, 0, 20, oakLight, .72);
+    }
+    box(left + .009, right - .009, back + .01, front - .006, 14, 37, sky);
+    upright(x, back + .047, 39, ctx => {
+      const cloud = 'M-101 4 V-23 Q-101 -57 -70 -50 Q-60 -82 -30 -67 C-17 -94 23 -87 32 -68 Q65 -81 73 -48 Q104 -54 101 -19 V4Z';
+      const velvet = ctx.createLinearGradient(0, -84, 0, 0);
+      velvet.addColorStop(0, '#fffef1');
+      velvet.addColorStop(1, '#b4d9e8');
+      motif(ctx, cloud, velvet, piping, 2.3);
+      motif(ctx, 'M-62 -45 Q-56 -71 -32 -60 M-22 -65 Q-4 -90 24 -66 M40 -61 Q60 -65 64 -46', null, '#ffffff', 3);
+      for (const u of [-63, 0, 63]) lampOval(ctx, u, -29, 3.1, 3.1, '#92bed3', '#78a6c6');
+      motif(ctx, starShape(-34, -40, 12), '#ffe195', '#cb9759');
+      motif(ctx, starShape(38, -45, 8), '#ffe195', '#cb9759');
+    });
+    box(left + .017, right - .017, back + .05, front - .01, 34, 52, fabric('#d5eaf1', '#f6fcf9', '#99bed1'));
+    upright(x, front - .009, 34, ctx => {
+      panel(ctx, -95, -18, 190, 19, 8, '#d5eaf1', piping);
+      panel(ctx, -90, -15, 180, 3, 1.5, '#ffffff');
+    });
+    for (const u of [left + .019, right - .019]) {
+      box(u - .015, u + .015, back + .039, front - .019, 26, 68, sky);
+      upright(u, front - .017, 48, ctx => {
+        panel(ctx, -17, -26, 34, 54, 16, '#abd8ed', piping);
+        motif(ctx, 'M-12 -8 Q-9 -29 9 -17', null, '#e9fafc', 3);
+        lampOval(ctx, 0, -8, 5, 5, '#fff9e0', '#8aacc2');
+      });
+    }
+  }
+
+  function hanokChest({ box, upright }, { x, left, right, back, front }) {
+    const elm = wood('#955036', '#bf8150', '#733e30');
+    const trim = wood('#643324', '#8e5436', '#4e3025');
+    for (const edge of [left + .018, right - .045]) box(edge, edge + .027, back + .015, front - .013, 0, 15, trim);
+    box(left + .005, right - .005, back, front, 12, 99, elm);
+    box(left, right, back, front + .002, 10, 18, trim);
+    box(left, right, back, front + .002, 98, 105, trim);
+    upright(x, front, 98, ctx => {
+      const gold = '#e5b962', edge = '#603a21';
+      panel(ctx, -93, 3, 186, 36, 1, null, '#5f3425');
+      panel(ctx, -93, 42, 186, 35, 1, null, '#5f3425');
+      for (const side of [-1, 1]) {
+        ctx.save();
+        ctx.scale(side, 1);
+        for (const z of [0, 80]) {
+          ctx.save();
+          ctx.translate(97, z);
+          if (z) ctx.scale(1, -1);
+          motif(ctx, 'M0 0 H-24 Q-26 7 -14 7 Q-14 14 -7 14 Q-7 24 0 22Z', gold, edge);
+          lampOval(ctx, -6, 6, 1.8, 1.8, edge);
+          ctx.restore();
+        }
+        panel(ctx, 41, 31, 14, 20, 5, gold, edge);
+        panel(ctx, 39, 38, 18, 5, 2, '#f2cf80', edge);
+        motif(ctx, 'M24 55 Q43 80 62 55', null, edge, 5);
+        motif(ctx, 'M24 55 Q43 80 62 55', null, gold, 2);
+        for (const u of [24,62]) lampOval(ctx, u, 55, 4, 4, gold, edge);
+        ctx.restore();
+      }
+      for (let i = 0; i < 8; i++) {
+        const a = i * Math.PI / 4;
+        lampOval(ctx, 10 * Math.cos(a), 12 + 9 * Math.sin(a), 6, 5, gold, edge);
+      }
+      lampOval(ctx, 0, 12, 10, 10, '#f4cd79', edge);
+      panel(ctx, -3, 9, 6, 25, 2, '#ae7734', edge);
+      panel(ctx, -9, 23, 18, 8, 3, '#fbd887', edge);
+      motif(ctx, 'M0 31 Q-6 38 -4 48 L6 47 Q3 37 0 31Z', '#7cc4b4', '#345f56');
+    });
+  }
+
+  function popcornCart({ box, upright, surface }, { x, back, front }) {
+    const cherry = wood('#c74943', '#fa7971', '#903637');
+    const brass = { colors: ['#df9e47','#fcd980','#a76731'] };
+    for (const edge of [x - .068, x + .055]) box(edge, edge + .013, back+.02, front-.026, 1, 37, brass);
+    box(x-.079, x+.079, back, front-.014, 24, 66, cherry);
+    box(x-.088, x+.088, back, front-.009, 63, 70, brass);
+    upright(x, front-.013, 45, ctx => {
+      panel(ctx, -63, -16, 126, 31, 5, '#b13e3c', '#ffc779');
+      for (const u of [-19,0,19]) motif(ctx, starShape(u, 0, u ? 7 : 12), '#ffe497', '#a65828');
+      for (const u of [-55,55]) {
+        lampOval(ctx, u, 21, 23, 23, '#733d36', '#482f2e');
+        lampOval(ctx, u, 21, 18, 18, '#fff1cf', '#ebaf56');
+        for (let i=0; i<4; i++) {
+          const dx=17*Math.cos(i*Math.PI/4), dy=17*Math.sin(i*Math.PI/4);
+          motif(ctx, `M${u-dx} ${21-dy}l${2*dx} ${2*dy}`, null, '#c36143', 3);
+        }
+        lampOval(ctx, u, 21, 5, 5, '#ffcf63', '#895633');
+      }
+    });
+    for (const u of [x-.076,x+.066]) box(u, u+.01, back+.02, back+.031, 70, 151, cherry);
+    upright(x, front-.032, 70, ctx => {
+      panel(ctx, -68, -71, 136, 71, 2, '#d2f3f291', '#8c6355');
+      for (let i=0; i<44; i++) {
+        const u=-60+10*(i%13), v=-5-Math.floor(i/13)*8-((i*7)%6);
+        lampOval(ctx, u, v, 6.5, 5.7, i%3 ? '#ffdf87' : '#fff5c0', '#d99745');
+      }
+      for (const u of [14,44]) {
+        ctx.save();
+        ctx.translate(u, -4);
+        for (let j=0; j<7; j++) lampOval(ctx, (j%4)*6-9, -32-(j%3)*3, 5, 5, '#fff1ae', '#dda642');
+        motif(ctx, 'M-13 -32 H13 L10 0 H-10Z', '#fff6d9', '#ae5f46');
+        for (const dx of [-8,0,8]) motif(ctx, `M${dx} -31 L${dx*.75} -1`, null, '#d84f46', 4);
+        ctx.restore();
+      }
+      motif(ctx, 'M-58 -54 L-40 -54 L-62 -21 L-64 -39Z M-34 -54 H-28 L-56 -13 H-62Z', '#ffffff86');
+    });
+    for (const u of [x-.076,x+.066]) box(u, u+.01, front-.04, front-.028, 70, 148, cherry);
+    const roof = ['#db4c47', '#fff2cb'];
+    for (let i=0; i<9; i++) {
+      const a = i-4.5;
+      surface([[x+a*.015,back,165],[x+(a+1)*.015,back,165],
+        [x+(a+1)*.022,front,146],[x+a*.022,front,146]],roof[i%2],'#96574a');
+    }
+    upright(x, front, 146, ctx => {
+      for (let i=0; i<9; i++) panel(ctx, (i-4.5)*20.9, 0, 20.9, 15, [0,0,10,10], roof[i%2], '#935047');
+    });
+  }
+
+  function cakeBed({ box, upright, surface }, { x, left, right, back, front }) {
+    const sponge = wood('#e39c65', '#ffce8d', '#c77450');
+    const blush = fabric('#ec90a2','#ffbfca','#c66d88');
+    const frosting = fabric('#fff2d6','#fff9e6','#f2cfb3');
+    const berry = (ctx,u,v) => {
+      ctx.save();
+      ctx.translate(u,v);
+      motif(ctx, 'M0 9 Q-17 -7 -5 -10 Q0 -12 5 -10 Q17 -7 0 9Z', '#ee5059', '#a74441');
+      motif(ctx, 'M-9 -13 L-2 -11 L0 -16 L3 -11 L10 -13 L5 -7 L-4 -7Z', '#629864', '#44724d');
+      for (const [a,b] of [[-4,-4],[3,-4],[0,1]]) lampOval(ctx,a,b,1,1.5,'#ffe6a4');
+      ctx.restore();
+    };
+    box(left+.01, right-.01, back, front, 3, 25, sponge);
+    box(left, right, back, front, 23, 34, frosting);
+    box(left+.005, right-.005, back, front, 33, 49, blush);
+    upright(x, back+.018, 45, ctx => {
+      panel(ctx, -90,-55,180,60,18,'#ffb2bf','#9d5956');
+      for (let i=-3;i<=3;i++) lampOval(ctx,i*24,-51,14,12,'#fff2d9','#dd9e7b');
+      for (const a of [-48,0,48]) berry(ctx,a,-61);
+    });
+    box(left+.029,right-.029,back+.042,back+.122,49,64,frosting);
+    box(left,right,back+.141,front,44,56,blush);
+    box(left,right,back+.132,back+.172,45,59,frosting);
+    for (let i=0;i<3;i++) for(let j=0;j<5;j++) {
+      const u=x+(j-2)*.036+(i%2)*.009, v=back+.205+i*.064;
+      surface([[u-.006,v,56],[u,v-.011,56],[u+.006,v,56],[u,v+.011,56]],'#fff4dd');
+    }
+    upright(x,front,52,ctx=>{
+      for (let i=-4;i<=4;i++) panel(ctx, i*20-10,-4,20,14,[0,0,10,10],'#fff4dd','#d48875');
+      for (const u of [-60,0,60]) berry(ctx,u,21);
+    });
+  }
+
+  function barnShelf({box, surface, upright}, {x,left,right,back,front}) {
+    const pine = wood('#598e7c','#96b594','#39675f');
+    const plank = wood('#bb654c','#e79063','#954937');
+    box(left+.012,right-.012,back,back+.014,3,129,plank);
+    for (const u of [left+.008,right-.021]) box(u,u+.013,back,front,0,128,cream);
+    for (const z of [3,51,89,126]) box(left+.017,right-.017,back,front,z,z+6,oakLight);
+    for (const s of [-1,1]) {
+      const start=s<0?left+.023:x+.002;
+      box(start,start+.062,back+.02,front,9,50,pine);
+      surface([[start+.004,front,13],[start+.058,front,46]],null,'#fff0ca');
+      surface([[start+.058,front,13],[start+.004,front,46]],null,'#fff0ca');
+    }
+    const covers = [sage,linen,plank,lavender,pine,oakLight];
+    for (let row=0;row<2;row++) for (let i=0;i<7;i++) {
+      const u=x-.058+i*.016, z=57+row*38, d=front-.012-(i%2)*.006;
+      box(u,u+.014,back+.03,d,z,z+20+((i+3*row)*7)%11,covers[(i+row*3)%6]);
+      surface([[u+.002,d,z+6],[u+.012,d,z+6]],null,'#fff7dc');
+    }
+    upright(x,front-.002,131,ctx=>{
+      motif(ctx,'M-71 0 L0 -45 L71 0Z','#ba6749','#83422e');
+      lampOval(ctx,0,-16,13,13,'#fff0ce','#7d4731');
+      lampOval(ctx,0,-16,9,9,'#8ebdcb','#704431');
+      motif(ctx,'M-9 -16H9 M0 -25V-7',null,'#fff0ce',2);
+    });
+    for(const edge of [left,right]) {
+      surface([[edge,back,130],[x,back,178],[x,front,178],[edge,front,130]],'#608e7b','#594839');
+      surface([[edge,front,130],[x,front,178],[x,front,170],[edge,front,122]],'#fff3ce','#795b44');
+    }
+  }
+
+  function orbitDesk({box, upright, surface}, {x,left,right,back,front}) {
+    const metal = {colors:['#b1c7e4','#eff6fb','#7892b8']};
+    const navy = {colors:['#364773','#5c77a1','#243352']};
+    for (const u of [left+.013,right-.064]) {
+      box(u-.005,u+.056,back,front-.005,0,9,navy);
+      box(u,u+.051,back+.008,front-.014,9,61,metal);
+      upright(u+.0255,front-.014,54,ctx=>{
+        panel(ctx,-18,0,36,36,6,'#455783','#2f3a5a');
+        for(const z of [7,15,23]) panel(ctx,-12,z,24,3,1,z===7?'#90fcfa':'#8daacb');
+      });
+    }
+    box(left,right,back,front,58,66,navy);
+    box(left,right,back,front,66,73,metal);
+    surface([[left+.008,front,62],[right-.008,front,62]],null,'#87f9fd');
+    box(x-.03,x+.03,back+.015,back+.055,73,91,navy);
+    box(x-.096,x+.096,back,back+.035,87,161,navy);
+    upright(x,back+.035,161,ctx=>{
+      panel(ctx,-91,0,182,74,8,'#adcae4','#465076');
+      panel(ctx,-86,5,172,64,6,'#172c58','#293959');
+      for (let i=0;i<28;i++) lampOval(ctx,-80+(i*43)%156,10+(i*23)%53,i%3?1:1.7,1,'#deefff');
+      ctx.save();
+      ctx.translate(-22,36);ctx.rotate(-.35);
+      const planet=ctx.createLinearGradient(0,-22,0,22);
+      planet.addColorStop(0,'#ffdea1');planet.addColorStop(.48,'#f89f72');planet.addColorStop(1,'#ac6183');
+      lampOval(ctx,0,0,22,22,planet);
+      motif(ctx,'M-22 -6 C-64 -5 -44 9 0 8 S58 -3 22 -6',null,'#ffe597',4);
+      ctx.restore();
+      for (let i=0;i<4;i++) panel(ctx,36,16+i*9,41-i*6,4,2,i===1?'#fdcf86':'#73ddec');
+      motif(ctx,'M35 56L44 51L55 57L61 46L73 55',null,'#aff8f0',2);
+    });
+    box(x-.064,x+.064,front-.088,front-.014,73,76,navy);
+    for (let i=0;i<3;i++) for (let j=0;j<10;j++) {
+      const u=x-.06+j*.012, v=front-.079+.021*i;
+      surface([[u,v,76],[u+.009,v,76],[u+.009,v+.014,76],[u,v+.014,76]],j===9?'#feaa86':'#8de2e6');
+    }
+  }
+
   function plant({ box, cylinder, disc, sprite, surface }, {x, back, front}, design) {
     const center = (back + front) / 2;
     const { radius, potDepth, potHeight, palette, crop, leafWidth, height,
@@ -470,6 +714,105 @@ const roomModels = (() => {
     }
     patch(rugEllipse.map(([u, v]) => [u*.32,v*.32]), '#ce8f59');
     patch(rugEllipse.map(([u, v]) => [u*.26,v*.26]), '#ffe0a1');
+  }
+
+  function rugOval(x, y, rx, ry, tilt = 0) {
+    const c = Math.cos(tilt), s = Math.sin(tilt);
+    return rugEllipse.map(([u,v]) => [x + u*rx*c - v*ry*s, y + u*rx*s + v*ry*c]);
+  }
+
+  function oliveWreath({band, patch, thread}) {
+    band(.89, '#669186');
+    band(.82, '#dae5be');
+    thread(rugOval(0,0,.68,.68), '#648677');
+    for (let i=0; i<24; i++) {
+      const a = i*Math.PI/12, r = i%2 ? .62 : .735;
+      patch(rugOval(Math.cos(a)*r,Math.sin(a)*r,.048,.126,a+(i%2 ? .53 : -.53)),i%2 ? '#739967' : '#4b7665');
+      if (i%4===0) patch(rugOval(.53*Math.cos(a),.53*Math.sin(a),.026,.046),'#fff9d6');
+    }
+    band(.31, '#a4bd87');
+    band(.26, '#d4e5ad');
+    for (let i=0;i<6;i++) {
+      const a=i*Math.PI/3;
+      patch(rugOval(.105*Math.cos(a),.145*Math.sin(a),.055,.095,a-Math.PI/2),'#fffcef');
+    }
+    patch(rugOval(0,0,.044,.073),'#f0ac51');
+  }
+
+  function moonStitches({band, patch, thread}) {
+    band(.9, '#6274a2');
+    band(.86, '#39466b');
+    for(let i=0;i<24;i++) {
+      const a = i*Math.PI/12;
+      patch(rugOval(.815*Math.cos(a),.815*Math.sin(a),.011,.025),'#f6d39d');
+    }
+    const arc = (cx,cy,rx,ry,start,end) => Array.from({length:32},(_,i)=>{
+      const a=start+(end-start)*i/31;
+      return [cx + rx*Math.cos(a),cy + ry*Math.sin(a)];
+    });
+    patch([...arc(-.08,0,.245,.58,-1.28,-4.98),...arc(.046,0,.214,.64,1.82,4.45)],'#ffe7ac');
+    for (const [cx,cy,r] of [[.32,-.17,.13],[.54,.28,.065],[.12,.38,.05],[-.56,-.12,.085],[-.42,.41,.04]]) {
+      const star=Array.from({length:10},(_,i)=>{
+        const a=i*Math.PI/5, s=(i%2 ? .44 : 1)*r;
+        return [cx+Math.sin(a)*s,cy-2.2*Math.cos(a)*s];
+      });
+      patch(star,'#fff1bc');
+    }
+    thread([[.48,-.42],[.52,-.37],[.55,-.27]],'#a9c4ed');
+  }
+
+  const cloudOutline = rugEllipse.map(([u,v],i)=>{
+    const radius=.916+.084*Math.cos(i*Math.PI/3);
+    return [u*radius,v*radius];
+  });
+
+  function pastelRainbow({band,patch}) {
+    band(.85,'#fff7e7');
+    ['#de8484','#f9b565','#ffdd8b','#82beab','#8eacd5','#fff7e7'].forEach((color,i)=>{
+      const r=.62-i*.087;
+      patch(Array.from({length:33},(_,n)=>[Math.cos(n*Math.PI/32)*r,.36-Math.sin(n*Math.PI/32)*r*1.58]),color);
+    });
+    for(const s of [-1,1]) {
+      patch(rugOval(s*.416,.39,.246,.144),'#cedfe8');
+      for(let i=-1;i<=1;i++) patch(rugOval(s*.416+i*.12,i===0 ? .24 : .34,.117,i===0 ? .24 : .15),'#fff');
+    }
+  }
+
+  function wovenDiamonds({band,patch,thread}) {
+    band(.89,'#ba7b5e');
+    band(.82,'#f4dcb9');
+    for (let i=-2;i<=2;i++) {
+      const u=i*.296;
+      for(const [r,fill] of [[1,i%2?'#6d9891':'#c07455'],[.68,'#ffe8bf'],[.39,'#906047']]) {
+        patch([[u,-.54*r],[u+.135*r,0],[u,.54*r],[u-.135*r,0]],fill);
+      }
+    }
+    for (const s of [-1,1]) {
+      for (let j=0;j<31;j++) {
+        const u=-.95+j*.063;
+        thread([[u,s*.819],[u+.006,s*.986]], j%2?'#c49d7f':'#fae5c1');
+      }
+      thread([[-.81,s*.583],[.81,s*.583]],'#bb855e');
+    }
+  }
+
+  const kittenOutline = [
+    [-.9,-.13],[-.869,-.85],[-.83,-.94],[-.75,-.96],[-.38,-.627],
+    [-.16,-.675],[0,-.69],[.16,-.675],[.38,-.627],[.75,-.96],[.83,-.94],[.869,-.85],[.9,-.13],
+    ...Array.from({length:37},(_,i)=>[.97*Math.cos(i*Math.PI/36),.173+.78*Math.sin(i*Math.PI/36)])
+  ];
+
+  function kittenFace({patch,thread}) {
+    for(const s of [-1,1]) {
+      patch([[s*.746,-.73],[s*.77,-.29],[s*.526,-.50]],'#f0a29a');
+      patch(rugOval(s*.51,.345,.13,.094),'#ffbdad');
+      patch(rugOval(s*.30,.08,.061,.10),'#604039');
+      patch(rugOval(s*.286,.045,.021,.032),'#fff');
+      for(let i=-1;i<2;i++) thread([[s*.56,.13+i*.084],[s*.81,.105+i*.158]],'#9f644c');
+      thread([[0,.336],[s*.052,.44],[s*.13,.44],[s*.177,.37]],'#845141');
+    }
+    for(const u of [-.18,0,.18]) patch([[u-.065,-.575],[u+.065,-.575],[u,u?-.336:-.21]],'#db9253');
+    patch([[-.083,.226],[.083,.226],[0,.35]],'#aa6e61');
   }
 
   const rubber = { radius: .038, potDepth: .056, potHeight: 51, palette: { colors: ['#bd764d', '#e6a274', '#a55d43'] },
@@ -703,12 +1046,49 @@ const roomModels = (() => {
     lampOval(ctx, 0, -6.1, 6.2, 2.25, '#fff4be');
   }
 
+  function starLamp(ctx, slope) {
+    woodenLampMount(ctx, slope);
+    curvedLampArm(ctx);
+    ctx.translate(39, -21);
+    panel(ctx,-6,10,12,14,4,'#bb8a4f','#755435');
+    const glow=ctx.createRadialGradient(-3,-3,0,0,0,25);
+    glow.addColorStop(0,'#ffffff');
+    glow.addColorStop(.62,'#fff8bb');
+    glow.addColorStop(1,'#ffbc4b');
+    const star=starShape(0,0,24);
+    motif(ctx,star,'#c88736','#7a4b34',2.8);
+    motif(ctx,star,glow,'#ffc569',1.4);
+    motif(ctx,starShape(0,0,18),null,'#fffef1',1.1);
+    lampOval(ctx,0,22,8,2.8,'#ebbf77','#9b6235');
+  }
+
+  function lilyLamp(ctx, slope) {
+    woodenLampMount(ctx, slope);
+    const branch=new Path2D('M3 3 C15 -7 10 -34 31 -36 Q48 -39 47 -21');
+    motif(ctx,branch,null,'#445942',5);
+    motif(ctx,branch,null,'#91af69',2.3);
+    motif(ctx,'M11 -7 Q-2 -24 10 -38 Q21 -26 11 -7Z M12 -7 Q19 -25 31 -21 Q29 -7 12 -7Z','#85ad71','#4d7047');
+    motif(ctx,'M10 -31 L11 -10 L25 -18',null,'#e0ed9c',1);
+    ctx.translate(47,-22);
+    lampOval(ctx,0,-1,6,4,'#a8b774','#5c7042');
+    const shade=ctx.createLinearGradient(-20,0,20,0);
+    shade.addColorStop(0,'#adcdd5');
+    shade.addColorStop(.48,'#fffde8');
+    shade.addColorStop(1,'#c1dce3');
+    lampOval(ctx,0,24,12,12,'#fff3a1','#d5ad6a');
+    motif(ctx,'M-20 25 C-12 17 -20 1 0 0 C20 1 12 17 20 25 Q15 33 8 26 Q0 35 -8 26 Q-15 33 -20 25Z',shade,'#73888c');
+    motif(ctx,'M-3 3 C-10 9 -5 20 -9 25 M4 3 C11 12 5 18 9 25',null,'#b6d3cb',1.2);
+    lampOval(ctx,0,0,6,2.2,'#9fbf89','#628358');
+  }
+
   const wallLamp = { width: .079, depth: .212, height: 70, baseOffset: 24 };
   const wallLamps = Object.fromEntries([
     ['wall-lamp', wallSconce],
     ['opal-lamp', opalSconce, ['#fff5d8dd', '#ffe9be70', '#ffe2af00']],
     ['amber-lantern', amberSconce, ['#ffdd9cdd', '#ffb76478', '#ff9d4800']],
     ['sage-lamp', sageSconce, ['#fff0bde4', '#ffdd9a6e', '#ffc97400']],
+    ['star-lamp', starLamp, ['#fff4b9ed', '#ffcf6489', '#ffb14500']],
+    ['lily-lamp', lilyLamp, ['#fcfff0e6', '#c4f4dd87', '#a3e6de00']],
   ].flatMap(([id, paint, glow]) => ['left', 'right'].map((wall, side) => [
     `${wall}-${id}`, { ...wallLamp, paint, lamp: { side, glow } }
   ])));
@@ -739,6 +1119,21 @@ const roomModels = (() => {
     'clinic-privacy-screen': { width: .194, depth: .118, height: 152, paint: clinicPrivacyScreen },
     'clinic-doctor-desk': { width: .234, depth: .171, height: 137, paint: clinicDoctorDesk },
     'clinic-patient-chair': { width: .106, depth: .136, height: 110, paint: clinicPatientChair },
+    'cloud-sofa': {
+      width: .244, depth: .203, height: 132, squareShadow: true, paint: cloudSofa,
+      perch: { elevation: 52, radiusX: .083, radiusDepth: .069, depthOffset: .082 },
+    },
+    'hanok-chest': {
+      width: .208, depth: .134, height: 105, squareShadow: true, paint: hanokChest,
+      perch: { elevation: 105, radiusX: .098, radiusDepth: .062, depthOffset: .067 },
+    },
+    'popcorn-cart': { width: .2, depth: .148, height: 166, paint: popcornCart },
+    'cake-bed': {
+      width: .192, depth: .375, height: 124, squareShadow: true, paint: cakeBed,
+      perch: { elevation: 56, radiusX: .093, radiusDepth: .096, depthOffset: .099 },
+    },
+    'barn-shelf': { width: .176, depth: .128, height: 178, squareShadow: true, paint: barnShelf },
+    'orbit-desk': { width: .252, depth: .171, height: 162, squareShadow: true, paint: orbitDesk },
     'rubber-plant': { width: rubber.leafWidth, depth: .125, height: rubber.height, usesImage: true,
       footprint: { width: .082, depth: .118 }, paint: (painter, point) => plant(painter, point, rubber) },
     'jade-plant': { width: jade.leafWidth, depth: .09, height: jade.height, usesImage: true,
@@ -772,6 +1167,26 @@ const roomModels = (() => {
       radius: .056, potDepth: .057, potHeight: 23, height: 112, rectangular: true,
       palette: { colors: ['#718e92', '#9db7b9', '#567176'] }, rim: { colors: ['#89a4a8', '#b3ccca', '#647f83'] },
       stem: .438, root: .999, crop: [72, 29, 1260, 1078],
+    }),
+    'kumquat': planterModel({
+      radius: .038, potDepth: .051, potHeight: 43, height: 176, taper: .69,
+      palette: { colors: ['#679797', '#b7ded1', '#467878'] }, rim: { colors: ['#fbdea7', '#fff0cf', '#d2a573'] },
+      crop: [39, 31, 505, 589], stem: .482,
+    }),
+    'blue-hydrangea': planterModel({
+      radius: .046, potDepth: .053, potHeight: 36, height: 134, taper: .82,
+      palette: { colors: ['#eee1ce', '#fffef4', '#cec2be'] }, rim: { colors: ['#99afd8', '#c5d9ed', '#7689b2'] },
+      crop: [13, 30, 612, 576], stem: .487,
+    }),
+    'spring-tulips': planterModel({
+      radius: .034, potDepth: .043, potHeight: 40, height: 144, taper: .78,
+      palette: { colors: ['#e09979', '#ffc29b', '#b5755a'] }, rim: { colors: ['#fff1ce', '#fff8e5', '#e8ba94'] },
+      crop: [54, 25, 319, 591], stem: .471,
+    }),
+    'parlor-palm': planterModel({
+      radius: .035, potDepth: .05, potHeight: 52, height: 196, taper: .86,
+      palette: { colors: ['#c5a278', '#eed5ab', '#9c7652'], texture: 'fabric' },
+      rim: { colors: ['#966443', '#e2bc80', '#714636'] }, crop: [7, 9, 410, 619], stem: .474,
     }),
     ...Object.fromEntries(labCatalog.pet.items.map(item => [item.id, petModel(item)])),
     'blossom-frame': {
@@ -830,6 +1245,22 @@ const roomModels = (() => {
       width: .107, height: 130, usesImage: true, crop: [0, 0, 700, 900],
       frame: { rim: '#b18b65', light: '#dcc19a', edge: '#785f4f', mat: '#faf1dd' },
     },
+    'sunrise-frame': {
+      width: .114, height: 78, usesImage: true, crop: [0, 0, 640, 427],
+      frame: { rim: '#a36d43', light: '#efbd7f', edge: '#664336', mat: '#fff5dd' },
+    },
+    'daisy-frame': {
+      width: .089, height: 108, usesImage: true, crop: [0, 0, 480, 640],
+      frame: { rim: '#587891', light: '#b2cfd4', edge: '#374f62', mat: '#fff2d9' },
+    },
+    'nap-frame': {
+      width: .101, height: 96, usesImage: true, crop: [0, 0, 640, 640],
+      frame: { rim: '#bf785f', light: '#f4c593', edge: '#844638', mat: '#fff4dd' },
+    },
+    'sail-frame': {
+      width: .112, height: 76, usesImage: true, crop: [0, 0, 640, 427],
+      frame: { rim: '#618881', light: '#afddd5', edge: '#435e5d', mat: '#fff9ed' },
+    },
     'terracotta-check-rug': rugModel({
       width: .354, depth: .48, outline: rugRectangle, binding: '#9e563e', pile: '#cd865e', decorate: terracottaChecks,
     }),
@@ -841,6 +1272,21 @@ const roomModels = (() => {
     }),
     'apricot-flower-rug': rugModel({
       width: .145, depth: .28, outline: rugFlower, binding: '#bb765c', pile: '#da8a73', decorate: apricotPetals,
+    }),
+    'leaf-rug': rugModel({
+      width: .253, depth: .458, outline: rugEllipse, binding: '#4e7968', pile: '#e8ebce', decorate: oliveWreath,
+    }),
+    'moon-rug': rugModel({
+      width: .308, depth: .4, outline: rugEllipse, binding: '#464267', pile: '#eac47e', decorate: moonStitches,
+    }),
+    'rainbow-rug': rugModel({
+      width: .248, depth: .369, outline: cloudOutline, binding: '#95b1c5', pile: '#e0eff6', decorate: pastelRainbow,
+    }),
+    'diamond-rug': rugModel({
+      width: .365, depth: .319, outline: rugRectangle, binding: '#9a634f', pile: '#f9d798', decorate: wovenDiamonds,
+    }),
+    'kitten-rug': rugModel({
+      width: .195, depth: .33, outline: kittenOutline, binding: '#b57950', pile: '#ffe0ad', decorate: kittenFace,
     }),
   };
 })();

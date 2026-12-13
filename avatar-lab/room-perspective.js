@@ -681,6 +681,14 @@ const roomPerspective = (() => {
     return {
       box: (...args) => box(ctx, ...args),
       surface: (...args) => surface(ctx, ...args),
+      // Curved details on an upright face share its anchor and perspective scale.
+      upright(x, depth, elevation, paint) {
+        ctx.save();
+        ctx.translate(...project(x, depth, elevation));
+        ctx.scale(scaleAt(depth), scaleAt(depth));
+        paint(ctx);
+        ctx.restore();
+      },
       weave(points, bounds) {
         surface(ctx, points);
         textureFace(ctx, bounds, 'fabric');
