@@ -73,7 +73,7 @@ const speechDialog = document.querySelector('#speech-dialog');
 const speechInput = document.querySelector('#speech-input');
 const speechSwitch = document.querySelector('#toggle-speech');
 const speechSave = document.querySelector('#speech-save');
-let speechSize = 24;
+let speechSize = 22;
 const roomLabel = document.querySelector('#room-label');
 const petLabel = document.querySelector('#pet-label');
 const roomLighting = document.createElement('canvas');
@@ -1079,7 +1079,7 @@ host.listen({
 const previewPanel = scene.closest('.preview');
 new ResizeObserver(() => {
   document.documentElement.style.setProperty('--preview-panel-height', `${previewPanel.offsetHeight}px`);
-  speechSize = Math.max(24, Math.min(38, Math.round(12500 / scene.clientWidth)));
+  speechSize = Math.max(22, Math.min(37, Math.round(12000 / scene.clientWidth)));
   renderSpeech();
 }).observe(previewPanel);
 

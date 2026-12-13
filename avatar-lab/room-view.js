@@ -75,6 +75,21 @@ const roomView = (() => {
     return canvas;
   }
 
+  // Unlike DOM text, canvas text needs repainting when the webfont arrives.
+  // Remember only the latest position per visible bubble during a drag.
+  const pendingBubbles = new Map();
+  let speechFontRequest;
+  let fontSettled = false;
+  function loadSpeechFont() {
+    return speechFontRequest ??= document.fonts.load('22px Jua').catch(() => []).then(faces => {
+      fontSettled = true;
+      if (faces.length) {
+        for (const repaint of pendingBubbles.values()) repaint();
+      }
+      pendingBubbles.clear();
+    });
+  }
+
   // Balance long sentences over two lines, preferring a break between words.
   function speechLines(ctx, text, maxWidth) {
     const measure = line => ctx.measureText(line).width;
@@ -102,11 +117,32 @@ const roomView = (() => {
     const lines = speechLines(ctx, text, maxWidth);
     const lineHeight = size * 1.26;
     const textWidth = Math.min(maxWidth, Math.max(...lines.map(line => ctx.measureText(line).width)));
-    const w = Math.max(3 * size, textWidth + 1.5 * size);
-    const h = lines.length * lineHeight + size * .68;
+    const w = Math.max(3.4 * size, textWidth + 1.85 * size);
+    const h = lines.length * lineHeight + size * .72;
     const layout = { text, size, lines, lineHeight, maxWidth, w, h };
     speechLayouts.set(ctx, layout);
     return layout;
+  }
+
+  function speechSparkle(ctx, x, y, size) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(size, size);
+    ctx.beginPath();
+    ctx.moveTo(0, -1);
+    ctx.quadraticCurveTo(.12, -.18, .86, 0);
+    ctx.quadraticCurveTo(.12, .18, 0, 1);
+    ctx.quadraticCurveTo(-.12, .18, -.86, 0);
+    ctx.quadraticCurveTo(-.12, -.18, 0, -1);
+    ctx.lineWidth = .56;
+    ctx.strokeStyle = '#fffdf9';
+    ctx.stroke();
+    ctx.fillStyle = '#ffd260';
+    ctx.fill();
+    ctx.lineWidth = .115;
+    ctx.strokeStyle = '#ea9c42';
+    ctx.stroke();
+    ctx.restore();
   }
 
   // All views use the same 1000 × 620 coordinates. Only the anchor follows the camera.
@@ -118,39 +154,50 @@ const roomView = (() => {
     const chin = head + avatar.height * height * camera.scale * .46;
     if (x < 0 || x > width || chin < 0 || head > height) return;
     ctx.save();
-    ctx.font = `bold ${size}px system-ui, "Malgun Gothic", "Apple SD Gothic Neo", sans-serif`;
+    ctx.font = `${size}px Jua, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif`;
     const { lines, lineHeight, maxWidth, w, h } = speechLayout(ctx, text, size);
     const left = Math.max(10, Math.min(width - w - 10, x - w / 2));
-    const tail = size * .48;
+    const tail = size * .49;
     // At high zoom the head can touch the upper edge. Keep the face clear.
     const below = head < h + tail + 14;
     const top = below ? chin + tail : head - h - tail - 4;
     const base = below ? top : top + h;
     const tip = below ? base - tail : base + tail;
-    const center = Math.max(left + size, Math.min(left + w - size, x));
-    ctx.lineWidth = size * .09;
-    ctx.lineJoin = 'round';
-    ctx.strokeStyle = '#7958b7';
-    ctx.fillStyle = '#fffefe';
+    const right = left + w;
+    const far = below ? top + h : top;
+    const radius = size * .94;
+    const center = Math.max(left + radius + tail, Math.min(right - radius - tail, x));
+    const tipX = Math.max(7, Math.min(width - 7, x));
+    // Draw one outline so the curved tail joins the bubble without a seam.
     ctx.beginPath();
-    ctx.roundRect(left, top, w, h, size * .65);
-    ctx.shadowColor = '#38205838';
-    ctx.shadowBlur = size * .32;
-    ctx.shadowOffsetY = size * .16;
+    ctx.moveTo(center - tail, base);
+    ctx.bezierCurveTo(center - .45 * tail, base, tipX - .42 * tail, tip, tipX, tip);
+    ctx.bezierCurveTo(tipX + .36 * tail, tip, center + .55 * tail, base, center + tail, base);
+    ctx.arcTo(right, base, right, far, radius);
+    ctx.arcTo(right, far, left, far, radius);
+    ctx.arcTo(left, far, left, base, radius);
+    ctx.arcTo(left, base, right, base, radius);
+    ctx.closePath();
+    ctx.shadowColor = '#4a315f42';
+    ctx.shadowBlur = size * .38;
+    ctx.shadowOffsetY = size * .2;
+    const milk = ctx.createLinearGradient(0, top, 0, top + h);
+    milk.addColorStop(0, '#ffffff');
+    milk.addColorStop(1, '#fff6fc');
+    ctx.fillStyle = milk;
     ctx.fill();
     ctx.shadowColor = 'transparent';
+    ctx.lineJoin = 'round';
+    ctx.strokeStyle = '#fffdf9';
+    ctx.lineWidth = size * .2;
     ctx.stroke();
-    ctx.beginPath();
-    ctx.moveTo(center - tail * .85, base);
-    ctx.lineTo(Math.max(6, Math.min(width - 6, x)), tip);
-    ctx.lineTo(center + tail * .85, base);
+    ctx.strokeStyle = '#b699d8';
+    ctx.lineWidth = size * .08;
     ctx.stroke();
-    ctx.lineTo(center + tail * .85, base + (below ? 2 : -2));
-    ctx.lineTo(center - tail * .85, base + (below ? 2 : -2));
-    ctx.fill();
+    speechSparkle(ctx, left + size * .34, top + size * .21, size * .4);
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillStyle = '#372750';
+    ctx.fillStyle = '#493556';
     lines.forEach((line, i) => ctx.fillText(line, left + w / 2,
       top + h / 2 + (i - (lines.length - 1) / 2) * lineHeight, maxWidth));
     ctx.restore();
@@ -159,6 +206,7 @@ const roomView = (() => {
   function renderSpeech(canvas, text, position, size, camera) {
     canvas.hidden = !text;
     if (!text) {
+      pendingBubbles.delete(canvas);
       canvas.removeAttribute('aria-label');
       return;
     }
@@ -170,6 +218,13 @@ const roomView = (() => {
       canvas.height = height * density;
     }
     const ctx = canvas.getContext('2d');
+    if (!fontSettled) {
+      pendingBubbles.set(canvas, () => {
+        speechLayouts.delete(ctx);
+        renderSpeech(canvas, text, position, size, camera);
+      });
+      loadSpeechFont();
+    }
     ctx.setTransform(density, 0, 0, density, 0, 0);
     ctx.clearRect(0, 0, width, height);
     drawSpeech(ctx, text, position, size, camera);
@@ -218,12 +273,12 @@ const roomView = (() => {
     world.append(person);
     if (look.speechOn) {
       const bubble = speechLayer();
-      renderSpeech(bubble, look.speechText, look.avatarPosition, 37);
+      renderSpeech(bubble, look.speechText, look.avatarPosition, 36);
       world.append(bubble);
     }
     return world;
   }
 
   return { avatarMarkup, avatarGround, avatarBounds, avatarHeight, avatarHeightSlope, depthOrder, imageFor, backgroundSource,
-    speechLayer, drawSpeech, renderSpeech, summary };
+    speechLayer, loadSpeechFont, drawSpeech, renderSpeech, summary };
 })();

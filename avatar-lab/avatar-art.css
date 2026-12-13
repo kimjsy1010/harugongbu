@@ -1,3 +1,9 @@
+@font-face {
+  font-family: "Jua";
+  src: url("fonts/Jua-Regular.woff2") format("woff2");
+  font-display: swap;
+}
+
 .studio-avatar-art {
   position: relative;
   height: 100%;

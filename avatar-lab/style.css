@@ -269,14 +269,25 @@ dialog h2 { font-size: 1.2rem; }
 .speech-portrait .studio-avatar-art { height: 145px; max-width: none; left: 50%; transform: translateX(-50%); }
 #speech-preview {
   position: relative;
-  border: 2px solid #7958b7;
-  border-radius: 14px;
-  padding: 9px 12px;
-  background: #fff;
-  color: #372750;
-  font-weight: 700;
+  border: 1.5px solid #b699d8;
+  border-radius: 17px;
+  padding: 9px 15px;
+  background: linear-gradient(white, #fff6fc);
+  color: #493556;
+  box-shadow: 0 0 0 1px white, 0 3px 7px #4a315f1e;
+  font: 16px/1.35 "Jua", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
   word-break: keep-all;
   overflow-wrap: anywhere;
+}
+#speech-preview::after {
+  content: "✦";
+  position: absolute;
+  top: -7px;
+  left: -3px;
+  font: 19px/1 sans-serif;
+  color: #ffc34b;
+  -webkit-text-stroke: 2px white;
+  paint-order: stroke fill;
 }
 #speech-preview::before {
   content: "";
@@ -285,7 +296,8 @@ dialog h2 { font-size: 1.2rem; }
   top: calc(50% - 6px);
   width: 12px;
   height: 12px;
-  background: white;
+  background: #fffbfe;
+  border-radius: 0 0 0 4px;
   border-left: inherit;
   border-bottom: inherit;
   transform: rotate(45deg);

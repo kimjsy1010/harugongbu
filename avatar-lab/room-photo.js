@@ -179,6 +179,7 @@ async function renderRoomPhoto(snapshot) {
   ctx.restore();
   if (snapshot.speech) {
     const { text, position, size } = snapshot.speech;
+    await roomView.loadSpeechFont();
     roomView.drawSpeech(ctx, text, position, size, snapshot.camera);
   }
   return new Promise((resolve, reject) => {
