@@ -21,7 +21,7 @@
 .daily-panel .panel-head p{line-height:1.6}
 .daily-panel .daily-task{min-height:66px}
 .daily-panel .daily-task .check{width:34px;height:34px}
-.daily-task-copy { min-width: 0; overflow-wrap: anywhere; }
+.daily-task-copy { min-width: 0; word-break: keep-all; overflow-wrap: anywhere; }
 .task-star {
   flex-shrink: 0;
   margin-inline-start: auto;
@@ -237,7 +237,7 @@ body:has(.bank-dialog[open]) { overflow: hidden; }
 
 .study-room-top {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(240px, .55fr);
+  grid-template-columns: minmax(0, 54fr) minmax(0, 46fr);
   align-items: start;
   gap: 16px;
 }
@@ -337,6 +337,9 @@ body:has(.miniroom-window[open]) { overflow: hidden; }
 }
 .room-title h1:focus { outline: none; }
 
+@media (min-width: 721px) and (max-width: 900px) {
+  .study-room-top > .panel { padding-inline: 16px; }
+}
 @media (max-width: 720px) {
   .study-room-top { grid-template-columns: minmax(0, 1fr); gap: 0; }
 }
