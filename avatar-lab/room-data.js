@@ -19,11 +19,12 @@ const roomData = (() => {
         'pigtails', 'bun', 'side-ponytail', 'coral-wave-bob', 'ink-high-ponytail',
         'curly', 'chestnut-quiff', 'silver-two-block', 'teal-wavy-part',
         'chocolate-tousled', 'burgundy-french-crop', 'ash-short-faux-hawk',
+        'cocoa-pin', 'copper-sweep', 'matcha-curls',
       ],
       elaborate: [
         'braided-pigtails', 'lavender-double-buns', 'honey-long-waves',
         'butter-ribbon-half-up', 'ink-single-side-braid', 'cherry-layered-hush-cut',
-        'mocha-mini-twists',
+        'mocha-mini-twists', 'peony-loop', 'ice-braid',
       ],
     },
     face: {
@@ -31,8 +32,9 @@ const roomData = (() => {
       detailed: [
         'curious-folded-lids', 'olive-bright-grin', 'violet-mischief', 'wine-rosy-pout',
         'dimple-crescent-eyes', 'keen-fox-features', 'bright-oval-features',
+        'sea-glass', 'apricot-freckles', 'pine-grin',
       ],
-      elaborate: ['odd-eye-cheeky-grin', 'toothy-softfold-features'],
+      elaborate: ['odd-eye-cheeky-grin', 'toothy-softfold-features', 'cinnamon-specs', 'iris-starlight'],
     },
     top: {
       free: ['pink', 'blue'],
@@ -40,12 +42,13 @@ const roomData = (() => {
         'ribbon-blouse', 'coral-cardigan', 'olive-safari-shirt', 'navy-zip-hoodie',
         'burgundy-rugby-shirt', 'lilac-ruffle-blouse', 'cream-daisy-sweatshirt',
         'ocean-striped-tee', 'forest-pullover', 'periwinkle-windbreaker',
-        'honey-plaid-shirt', 'steel-henley-raglan',
+        'honey-plaid-shirt', 'steel-henley-raglan', 'wave-bowling', 'panda-pocket',
       ],
       elaborate: [
         'mustard-varsity', 'denim-layered-vest', 'berry-knit-vest', 'peach-sailor-blouse',
         'rose-tie-wrap-blouse', 'lemon-smocked-puff-blouse', 'terracotta-toggle-duffle',
         'sage-fringed-poncho-knit', 'cocoa-cable-turtleneck',
+        'berry-cape', 'lilac-ballet', 'pilot-patch',
       ],
     },
     bottom: {
@@ -55,11 +58,11 @@ const roomData = (() => {
         'sky-bow-culottes', 'forest-check-crops', 'brick-track-pants', 'lilac-star-skirt',
         'strawberry-gingham-bloomers', 'sand-corduroy-pants', 'teal-patch-crops',
         'oat-stripe-linen-pants', 'navy-curved-split-running-shorts',
-        'oatmeal-barrel-pants', 'deep-teal-bootcut-denim',
+        'oatmeal-barrel-pants', 'deep-teal-bootcut-denim', 'soda-court', 'night-comet',
       ],
       elaborate: [
         'sage-wrap-skort', 'plum-two-tier-midi-skirt', 'powder-blue-tulip-shorts',
-        'indigo-taper-carpenter-pants',
+        'indigo-taper-carpenter-pants', 'rose-petals', 'fern-camp', 'star-patches',
       ],
     },
     shoes: {
@@ -68,9 +71,11 @@ const roomData = (() => {
         'brown-boots', 'cream-bow-flats', 'cloud-rain-boots', 'apricot-check-slip-ons',
         'silver-retro-runners', 'rose-lace-ankle-boots', 'charcoal-check-skate-shoes',
         'tangerine-futsal-shoes', 'oat-shearling-slippers',
+        'storm-cleats', 'mustard-chelsea',
       ],
       elaborate: [
         'plum-winter-boots', 'burgundy-hiking-shoes', 'lemon-daisy-tbars', 'mint-trail-sandals',
+        'blossom-ballet', 'lilac-bunny', 'penguin-steps',
       ],
     },
   };
