@@ -67,6 +67,13 @@ const announcement = document.querySelector('#announcement');
 const scene = document.querySelector('#scene');
 const sceneWorld = document.querySelector('#scene-world');
 const avatar = document.querySelector('#avatar');
+const speechLayer = roomView.speechLayer();
+scene.append(speechLayer);
+const speechDialog = document.querySelector('#speech-dialog');
+const speechInput = document.querySelector('#speech-input');
+const speechSwitch = document.querySelector('#toggle-speech');
+const speechSave = document.querySelector('#speech-save');
+let speechSize = 24;
 const roomLabel = document.querySelector('#room-label');
 const petLabel = document.querySelector('#pet-label');
 const roomLighting = document.createElement('canvas');
@@ -308,6 +315,7 @@ function renderPerchIndicators() {
 
 function renderMovedObject(object, position) {
   renderObjectPosition(object, position);
+  if (object === avatarObject) renderSpeech();
   if (object.model?.lamp) renderRoomLighting();
   if (!object.model?.perch) return;
   for (const pet of petObjects) {
@@ -354,6 +362,7 @@ function setCamera(requestedScale, target = viewCenter, anchor = roomPoint(targe
 function renderCamera() {
   const { x, y, scale } = camera;
   sceneWorld.style.transform = `translate(${x * 100}%, ${y * 100}%) scale(${scale})`;
+  renderSpeech();
 }
 
 function pinchGeometry() {
@@ -422,8 +431,16 @@ function sceneLook() {
   return shopPreview ? lookWithItem(view, shopPreview.category, shopPreview.id, true) : view;
 }
 
+function renderSpeech() {
+  const text = !isShopping() && look.speechOn ? look.speechText : '';
+  const position = activeDrag?.object === avatarObject ? activeDrag.position : look.avatarPosition;
+  roomView.renderSpeech(speechLayer, text, position, speechSize, camera);
+}
+
 function renderPreview() {
   const view = sceneLook();
+  speechSwitch.setAttribute('aria-checked', String(look.speechOn));
+  renderSpeech();
   const outfit = findItem('special', view.special);
   // The face slider updates the existing body image independently.
   const avatarArt = roomView.avatarMarkup({ ...view, faceShape: defaultLook.faceShape }, '../');
@@ -885,10 +902,48 @@ shopBuy.addEventListener('click', () => {
   if (shopPreview) buyShopItem(shopPreview.category, shopPreview.id);
 });
 window.addEventListener('keydown', event => {
-  if (event.key !== 'Escape' || document.querySelector('#photo-dialog').open) return;
+  if (event.key !== 'Escape' || document.querySelector('dialog[open]')) return;
   event.preventDefault();
   if (shopPreview) closeShopPreview();
   else void host.close();
+});
+
+function updateSpeechDraft(event) {
+  const letters = roomData.speechLetters(speechInput.value);
+  const limit = roomData.speechLimit;
+  // Do not interrupt Korean input while a syllable is still being composed.
+  if (!event?.isComposing && letters.length > limit) {
+    speechInput.value = letters.slice(0, limit).join('');
+  }
+  const text = roomData.speechText(speechInput.value);
+  document.querySelector('#speech-preview').textContent = text || speechInput.placeholder;
+  document.querySelector('#speech-count').textContent = `${Math.min(letters.length, limit)} / ${limit}자`;
+  speechSave.disabled = !text && !look.speechText;
+  speechSave.textContent = !text && look.speechText ? '지우고 끄기' : look.speechOn ? '저장' : '저장하고 켜기';
+}
+
+function editSpeech() {
+  document.querySelector('#speech-person').innerHTML = roomView.avatarMarkup(look, '../');
+  speechInput.value = look.speechText;
+  updateSpeechDraft();
+  speechDialog.showModal();
+  speechInput.focus();
+}
+
+document.querySelector('#edit-speech').addEventListener('click', editSpeech);
+speechSwitch.addEventListener('click', () => {
+  if (!look.speechText) return editSpeech();
+  changeLook({ ...look, speechOn: !look.speechOn }, look.speechOn ? '말풍선을 껐어요.' : '말풍선을 켰어요.');
+});
+speechInput.addEventListener('input', updateSpeechDraft);
+speechInput.addEventListener('compositionend', updateSpeechDraft);
+document.querySelector('#speech-cancel').addEventListener('click', () => speechDialog.close());
+document.querySelector('#speech-form').addEventListener('submit', event => {
+  event.preventDefault();
+  const speechText = roomData.speechText(speechInput.value);
+  speechDialog.close();
+  changeLook({ ...look, speechText, speechOn: Boolean(speechText) },
+    speechText ? '말풍선을 바꿨어요.' : '말풍선을 지웠어요.');
 });
 
 categories.addEventListener('click', event => {
@@ -993,7 +1048,8 @@ resetButton.addEventListener('click', () => {
   if (!window.confirm('코디와 미니룸 배치를 기본으로 되돌릴까요?')) return;
   if (activeDrag) stopRoomDrag(false);
   setCamera(1);
-  changeLook(structuredClone(defaultLook), '코디와 미니룸을 기본으로 되돌렸어요.');
+  changeLook({ ...structuredClone(defaultLook), speechText: look.speechText, speechOn: look.speechOn },
+    '코디와 미니룸을 기본으로 되돌렸어요.');
   renderChoices();
 });
 
@@ -1023,6 +1079,8 @@ host.listen({
 const previewPanel = scene.closest('.preview');
 new ResizeObserver(() => {
   document.documentElement.style.setProperty('--preview-panel-height', `${previewPanel.offsetHeight}px`);
+  speechSize = Math.max(24, Math.min(38, Math.round(12500 / scene.clientWidth)));
+  renderSpeech();
 }).observe(previewPanel);
 
 renderScreen();

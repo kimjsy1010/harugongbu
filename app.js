@@ -633,6 +633,7 @@ function renderRoomThumbnails() {
     const child = state.children.find(entry => entry.id === preview.dataset.roomSummary);
     if (!child) continue;
     const look = roomData.lookFor(child, profileType(child));
+    preview.setAttribute('aria-hidden', String(!look.speechOn));
     const key = JSON.stringify(look);
     let cached = roomThumbnails.get(child.id);
     if (cached?.key !== key) {
@@ -910,7 +911,7 @@ function openMiniroom() {
   refreshMiniroom();
   miniroomWindow.showModal();
   miniroomTitle.focus({ preventScroll: true });
-  frame.src = 'avatar-lab/index.html?v=23';
+  frame.src = 'avatar-lab/index.html?v=24';
 }
 
 function closeMiniroom() {

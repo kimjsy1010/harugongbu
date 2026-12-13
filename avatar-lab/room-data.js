@@ -86,6 +86,23 @@ const roomData = (() => {
   const objects = new Map(objectCategories.flatMap(category => labCatalog[category].items.map(item => [item.id, { category, item }])));
   const item = (category, id) => Object.hasOwn(labCatalog, category) ? labCatalog[category].items.find(entry => entry.id === id) : undefined;
   const key = (category, id) => `${category}/${id}`;
+  const speechLimit = 24;
+  const segmenter = Intl.Segmenter && new Intl.Segmenter('ko', { granularity: 'grapheme' });
+
+  function speechLetters(text) {
+    if (typeof text !== 'string') return [];
+    const letters = [];
+    // One extra character is enough to detect overflow on paste.
+    for (const part of segmenter ? segmenter.segment(text) : text) {
+      letters.push(segmenter ? part.segment : part);
+      if (letters.length > speechLimit) break;
+    }
+    return letters;
+  }
+
+  function speechText(value) {
+    return speechLetters(value).slice(0, speechLimit).join('').replace(/\s+/g, ' ').trim();
+  }
 
   function price(category, id) {
     if (!item(category, id)) return undefined;
@@ -110,6 +127,7 @@ const roomData = (() => {
       hair: boy ? 'brown-short' : 'brown-bob', face: 'smile', faceShape: 'balanced',
       top: boy ? 'blue' : 'pink', bottom: 'cream-shorts', shoes: boy ? 'blue-sneakers' : 'pink-sneakers',
       special: 'none', specialHair: null, background: 'sunny-mint-room',
+      speechText: '', speechOn: false,
       avatarPosition: { x: .5, depth: (.864 * 620 - 354) / (550 - 354) }, roomItems: {}
     };
   }
@@ -143,6 +161,8 @@ const roomData = (() => {
       .map(category => [category, select(category, raw?.[category])]));
     look.specialHair = look.special === 'none' ? null : select('hair', raw?.specialHair ?? look.hair);
     look.avatarPosition = position(raw?.avatarPosition, null, fallback.avatarPosition);
+    look.speechText = speechText(raw?.speechText);
+    look.speechOn = raw?.speechOn === true && Boolean(look.speechText);
     look.roomItems = {};
     for (const [id, { category, item: prop }] of objects) {
       const placement = raw?.roomItems?.[id];
@@ -180,7 +200,7 @@ const roomData = (() => {
 
   function diff(before, after) {
     const changes = {};
-    for (const field of [...avatarCategories, 'faceShape', 'background', 'specialHair', 'avatarPosition']) {
+    for (const field of [...avatarCategories, 'faceShape', 'background', 'specialHair', 'avatarPosition', 'speechText', 'speechOn']) {
       if (JSON.stringify(before[field]) !== JSON.stringify(after[field])) changes[field] = after[field];
     }
     const placements = {};
@@ -213,5 +233,6 @@ const roomData = (() => {
   }
 
   return { avatarCategories, objectCategories, roomCategories, objects, item, key, price, defaults,
-    position, mountPet, normalize, lookFor, stateFor, diff, mergePatch, applyPatch, buy };
+    position, mountPet, normalize, lookFor, stateFor, diff, mergePatch, applyPatch, buy,
+    speechLimit, speechLetters, speechText };
 })();

@@ -119,7 +119,7 @@ button:focus-visible { outline: 3px solid #6c47cf; outline-offset: 3px; }
 
 .room-actions, .photo-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 7px; }
 .room-actions { justify-content: flex-end; }
-.photo-dialog {
+.photo-dialog, #speech-dialog {
   width: min(860px, calc(100% - 32px));
   max-height: calc(100% - 24px);
   padding: clamp(13px, 2.5vw, 21px);
@@ -128,8 +128,8 @@ button:focus-visible { outline: 3px solid #6c47cf; outline-offset: 3px; }
   background: #fff;
   color: inherit;
 }
-.photo-dialog::backdrop { background: #20163285; }
-.photo-dialog h2 { font-size: 1.2rem; }
+dialog::backdrop { background: #20163285; }
+dialog h2 { font-size: 1.2rem; }
 .photo-status { margin: 0 0 10px; color: var(--muted); font-size: .9rem; }
 #photo-preview { width: 100%; max-height: 66svh; object-fit: contain; border-radius: 10px; background: #f8f4fd; }
 .photo-actions { margin-top: 12px; }
@@ -202,10 +202,110 @@ button:focus-visible { outline: 3px solid #6c47cf; outline-offset: 3px; }
   .wheel-hint { display: none; }
   .touch-hint { display: inline; }
 }
-.preview-toolbar { margin-top: 12px; }
+.preview { container-type: inline-size; }
+.preview-toolbar { margin-top: 12px; gap: 8px; }
 .scene-caption { min-width: 0; display: grid; gap: 3px; }
 .scene-caption strong { letter-spacing: -.025em; }
 .scene-caption span { color: var(--muted); font-size: .875rem; }
+.speech-controls {
+  display: flex;
+  flex: none;
+  margin-left: auto;
+  border: 1px solid #e2d8f4;
+  border-radius: 11px;
+  background: #faf7ff;
+}
+.speech-controls button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 40px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  font-size: .875rem;
+  font-weight: 750;
+  color: var(--accent);
+}
+.speech-controls button:hover { background: #efe6ff; }
+#toggle-speech { position: relative; padding-inline: 6px 9px; }
+#toggle-speech::before {
+  content: "";
+  width: 37px;
+  height: 22px;
+  border-radius: 20px;
+  background: #938da5;
+}
+#toggle-speech::after {
+  content: "";
+  position: absolute;
+  left: 9px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: white;
+  box-shadow: 0 1px 3px #3a24573d;
+}
+#toggle-speech[aria-checked="true"]::before { background: var(--accent); }
+#toggle-speech[aria-checked="true"]::after { transform: translateX(15px); }
+@container (max-width: 590px) {
+  .preview-toolbar { display: grid; grid-template-columns: minmax(0, 1fr) auto; }
+  .room-actions { grid-column: 1 / -1; justify-content: space-between; gap: 4px; }
+  .room-actions button { padding-inline: 8px; }
+}
+#speech-dialog { width: min(390px, calc(100% - 24px)); }
+.speech-sample {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  background: #f4f0ff;
+  padding: 12px 14px 12px 6px;
+  border-radius: 14px;
+  margin: 14px 0 18px;
+}
+.speech-portrait { flex: none; width: 75px; height: 68px; overflow: hidden; }
+.speech-portrait .studio-avatar-art { height: 145px; max-width: none; left: 50%; transform: translateX(-50%); }
+#speech-preview {
+  position: relative;
+  border: 2px solid #7958b7;
+  border-radius: 14px;
+  padding: 9px 12px;
+  background: #fff;
+  color: #372750;
+  font-weight: 700;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+#speech-preview::before {
+  content: "";
+  position: absolute;
+  left: -7px;
+  top: calc(50% - 6px);
+  width: 12px;
+  height: 12px;
+  background: white;
+  border-left: inherit;
+  border-bottom: inherit;
+  transform: rotate(45deg);
+}
+.speech-heading, .speech-actions { display: flex; align-items: center; gap: 8px; }
+.speech-heading { justify-content: space-between; font-size: .9rem; font-weight: 700; }
+#speech-count { color: var(--muted); font-size: .8rem; }
+#speech-input {
+  width: 100%;
+  margin: 7px 0 18px;
+  padding: 11px;
+  font: inherit;
+  font-size: 16px;
+  color: inherit;
+  border: 1px solid #c4b6d8;
+  border-radius: 10px;
+}
+#speech-input:focus { outline: 2px solid #7958b7; }
+.speech-actions { justify-content: flex-end; }
+.speech-actions button { min-width: 74px; min-height: 42px; }
 .shuffle {
   flex: 0 0 auto;
   min-height: 42px;

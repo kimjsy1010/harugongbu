@@ -48,6 +48,7 @@ function snapshotPhoto() {
   }));
   return {
     background: findItem('background', look.background), camera: { ...camera }, lights: roomLights(), props,
+    speech: look.speechOn ? { text: look.speechText, position: look.avatarPosition, size: speechSize } : null,
     person: {
       parts, bounds: photoBounds(avatar, world), z: Number(avatar.style.zIndex),
       ground: Number(avatarStyle.getPropertyValue('--object-ground')),
@@ -157,6 +158,7 @@ async function renderRoomPhoto(snapshot) {
   const ctx = canvas.getContext('2d');
   ctx.imageSmoothingQuality = 'high';
   ctx.scale(photoDensity, photoDensity);
+  ctx.save();
   ctx.translate(snapshot.camera.x * width, snapshot.camera.y * height);
   ctx.scale(snapshot.camera.scale, snapshot.camera.scale);
   ctx.drawImage(roomPerspective.drawRoom(snapshot.background.id, images.get(backdrop), photoDensity), 0, 0, width, height);
@@ -173,6 +175,11 @@ async function renderRoomPhoto(snapshot) {
       const bounds = roomPerspective.drawModel(layer, object.model, object.point, images.get(object.source));
       ctx.drawImage(layer, bounds.x * width, bounds.y * height, bounds.width * width, bounds.height * height);
     }
+  }
+  ctx.restore();
+  if (snapshot.speech) {
+    const { text, position, size } = snapshot.speech;
+    roomView.drawSpeech(ctx, text, position, size, snapshot.camera);
   }
   return new Promise((resolve, reject) => {
     canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error('Could not encode room photo')), 'image/png');

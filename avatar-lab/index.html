@@ -8,15 +8,15 @@
   <meta http-equiv="Content-Security-Policy" content="connect-src 'none'; object-src 'none'; base-uri 'none'">
   <title>미니룸 꾸미기</title>
   <link rel="stylesheet" href="avatar-art.css?v=1">
-  <link rel="stylesheet" href="style.css?v=3">
+  <link rel="stylesheet" href="style.css?v=4">
   <script defer src="catalog.js?v=17"></script>
   <script defer src="room-themes.js?v=5"></script>
   <script defer src="room-perspective.js?v=4"></script>
   <script defer src="room-models.js?v=3"></script>
-  <script defer src="room-data.js?v=3"></script>
-  <script defer src="room-view.js?v=3"></script>
-  <script defer src="studio.js?v=4"></script>
-  <script defer src="room-photo.js?v=1"></script>
+  <script defer src="room-data.js?v=4"></script>
+  <script defer src="room-view.js?v=4"></script>
+  <script defer src="studio.js?v=5"></script>
+  <script defer src="room-photo.js?v=2"></script>
 </head>
 <body>
   <main class="studio">
@@ -47,6 +47,16 @@
           <div class="scene-caption" aria-label="선택한 배경과 펫">
             <strong id="room-label"></strong>
             <span id="pet-label"></span>
+          </div>
+          <div class="speech-controls" role="group" aria-label="말풍선">
+            <button type="button" id="edit-speech" aria-haspopup="dialog" aria-label="말풍선 글쓰기" title="말풍선 글쓰기">
+              <svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round">
+                <path d="M7 4h10a5 5 0 0 1 5 5v4a5 5 0 0 1-5 5h-6l-5 4v-4.1A5 5 0 0 1 2 13V9a5 5 0 0 1 5-5Z"/>
+                <path d="M8 11h.1m3.9 0h.1m3.9 0h.1" stroke-width="2.4"/>
+              </svg>
+              말풍선
+            </button>
+            <button type="button" id="toggle-speech" role="switch" aria-label="말풍선 표시" aria-checked="false"></button>
           </div>
           <div class="room-actions">
             <button type="button" class="text-button" id="take-room-photo">사진 찍기</button>
@@ -94,6 +104,24 @@
         <div class="choices" id="choices" role="group" aria-labelledby="choice-title"></div>
       </section>
     </div>
+    <dialog id="speech-dialog" aria-labelledby="speech-title">
+      <form id="speech-form">
+        <h2 id="speech-title">말풍선</h2>
+        <div class="speech-sample" aria-hidden="true">
+          <div class="speech-portrait"><div class="studio-avatar-art" id="speech-person"></div></div>
+          <p id="speech-preview"></p>
+        </div>
+        <div class="speech-heading">
+          <label for="speech-input">아바타가 할 말</label>
+          <span id="speech-count"></span>
+        </div>
+        <input id="speech-input" type="text" placeholder="오늘도 파이팅!" autocomplete="off" enterkeyhint="done" aria-describedby="speech-count" autofocus>
+        <div class="speech-actions">
+          <button type="button" class="text-button" id="speech-cancel">취소</button>
+          <button type="submit" class="screen-switch" id="speech-save">저장하고 켜기</button>
+        </div>
+      </form>
+    </dialog>
     <dialog class="photo-dialog" id="photo-dialog" aria-labelledby="photo-title">
       <header class="panel-heading">
         <h2 id="photo-title">내 방 사진</h2>

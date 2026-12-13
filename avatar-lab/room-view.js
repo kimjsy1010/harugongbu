@@ -66,6 +66,115 @@ const roomView = (() => {
     return background.image ? prefix + roomRoot + 'background/' + background.image : undefined;
   }
 
+  function speechLayer() {
+    const canvas = document.createElement('canvas');
+    canvas.className = 'room-projection-art room-speech';
+    canvas.style.zIndex = 3000000; // Above the frontmost row of furniture.
+    canvas.setAttribute('role', 'img');
+    canvas.hidden = true;
+    return canvas;
+  }
+
+  // Balance long sentences over two lines, preferring a break between words.
+  function speechLines(ctx, text, maxWidth) {
+    const measure = line => ctx.measureText(line).width;
+    if (measure(text) <= maxWidth) return [text];
+    const letters = roomData.speechLetters(text);
+    let best = Infinity, lines;
+    for (let i = 1; i < letters.length; i++) {
+      const first = letters.slice(0, i).join('').trim();
+      const last = letters.slice(i).join('').trim();
+      const a = measure(first), b = measure(last);
+      const wordBreak = letters[i] === ' ' || letters[i - 1] === ' ';
+      const score = Math.abs(a - b) + (wordBreak ? 0 : maxWidth * .35)
+        + 10 * Math.max(0, a - maxWidth, b - maxWidth);
+      if (score < best) { lines = [first, last]; best = score; }
+    }
+    return lines ?? [text];
+  }
+
+  // A drag moves the bubble each frame without changing its line breaks.
+  const speechLayouts = new WeakMap();
+  function speechLayout(ctx, text, size) {
+    const cached = speechLayouts.get(ctx);
+    if (cached?.text === text && cached.size === size) return cached;
+    const maxWidth = size * 13;
+    const lines = speechLines(ctx, text, maxWidth);
+    const lineHeight = size * 1.26;
+    const textWidth = Math.min(maxWidth, Math.max(...lines.map(line => ctx.measureText(line).width)));
+    const w = Math.max(3 * size, textWidth + 1.5 * size);
+    const h = lines.length * lineHeight + size * .68;
+    const layout = { text, size, lines, lineHeight, maxWidth, w, h };
+    speechLayouts.set(ctx, layout);
+    return layout;
+  }
+
+  // All views use the same 1000 × 620 coordinates. Only the anchor follows the camera.
+  function drawSpeech(ctx, text, position, size, camera = { x: 0, y: 0, scale: 1 }) {
+    const { width, height } = roomPerspective;
+    const avatar = avatarBounds(position);
+    const x = (camera.x + avatar.x * camera.scale) * width;
+    const head = (camera.y + (avatar.y - avatar.height * avatarGround) * camera.scale) * height;
+    const chin = head + avatar.height * height * camera.scale * .46;
+    if (x < 0 || x > width || chin < 0 || head > height) return;
+    ctx.save();
+    ctx.font = `bold ${size}px system-ui, "Malgun Gothic", "Apple SD Gothic Neo", sans-serif`;
+    const { lines, lineHeight, maxWidth, w, h } = speechLayout(ctx, text, size);
+    const left = Math.max(10, Math.min(width - w - 10, x - w / 2));
+    const tail = size * .48;
+    // At high zoom the head can touch the upper edge. Keep the face clear.
+    const below = head < h + tail + 14;
+    const top = below ? chin + tail : head - h - tail - 4;
+    const base = below ? top : top + h;
+    const tip = below ? base - tail : base + tail;
+    const center = Math.max(left + size, Math.min(left + w - size, x));
+    ctx.lineWidth = size * .09;
+    ctx.lineJoin = 'round';
+    ctx.strokeStyle = '#7958b7';
+    ctx.fillStyle = '#fffefe';
+    ctx.beginPath();
+    ctx.roundRect(left, top, w, h, size * .65);
+    ctx.shadowColor = '#38205838';
+    ctx.shadowBlur = size * .32;
+    ctx.shadowOffsetY = size * .16;
+    ctx.fill();
+    ctx.shadowColor = 'transparent';
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(center - tail * .85, base);
+    ctx.lineTo(Math.max(6, Math.min(width - 6, x)), tip);
+    ctx.lineTo(center + tail * .85, base);
+    ctx.stroke();
+    ctx.lineTo(center + tail * .85, base + (below ? 2 : -2));
+    ctx.lineTo(center - tail * .85, base + (below ? 2 : -2));
+    ctx.fill();
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#372750';
+    lines.forEach((line, i) => ctx.fillText(line, left + w / 2,
+      top + h / 2 + (i - (lines.length - 1) / 2) * lineHeight, maxWidth));
+    ctx.restore();
+  }
+
+  function renderSpeech(canvas, text, position, size, camera) {
+    canvas.hidden = !text;
+    if (!text) {
+      canvas.removeAttribute('aria-label');
+      return;
+    }
+    canvas.setAttribute('aria-label', `말풍선. ${text}`);
+    const density = camera ? 2 : 1;
+    const { width, height } = roomPerspective;
+    if (canvas.width !== width * density) {
+      canvas.width = width * density;
+      canvas.height = height * density;
+    }
+    const ctx = canvas.getContext('2d');
+    ctx.setTransform(density, 0, 0, density, 0, 0);
+    ctx.clearRect(0, 0, width, height);
+    drawSpeech(ctx, text, position, size, camera);
+  }
+
   function summary(look) {
     const world = document.createElement('span');
     world.className = 'room-summary-world';
@@ -107,8 +216,14 @@ const roomView = (() => {
       height: `${bounds.height * 100}%`, transform: `translate(-50%, ${-100 * avatarGround}%)`,
       zIndex: depthOrder(null, look.avatarPosition) });
     world.append(person);
+    if (look.speechOn) {
+      const bubble = speechLayer();
+      renderSpeech(bubble, look.speechText, look.avatarPosition, 37);
+      world.append(bubble);
+    }
     return world;
   }
 
-  return { avatarMarkup, avatarGround, avatarBounds, avatarHeight, avatarHeightSlope, depthOrder, imageFor, backgroundSource, summary };
+  return { avatarMarkup, avatarGround, avatarBounds, avatarHeight, avatarHeightSlope, depthOrder, imageFor, backgroundSource,
+    speechLayer, drawSpeech, renderSpeech, summary };
 })();
