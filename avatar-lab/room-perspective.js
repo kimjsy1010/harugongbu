@@ -11,6 +11,7 @@ const roomPerspective = (() => {
   const cameraHeight = frontFloor - horizon;
   const wallHeight = 356;
   const windowFramePad = 11;
+  const sillPad = 18;
   const linenGlow = ['#fff0b7dd', '#ffdb956e', '#ffc67d00'];
 
   const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
@@ -59,7 +60,7 @@ const roomPerspective = (() => {
     const bounded = { x, elevation };
     const window = roomThemes[background]?.window;
     if (!window) return bounded;
-    const clearance = (window.frame ? windowFramePad : 0) + 6;
+    const clearance = (window.sash ? sillPad : window.frame ? windowFramePad : 0) + 6;
     const wallWidth = floorWidth * backScale;
     const left = window.x - clearance / wallWidth - halfWidth;
     const right = window.x + (window.width + clearance) / wallWidth + halfWidth;
@@ -135,7 +136,8 @@ const roomPerspective = (() => {
       for (let i = 1; i < joints.length; i++) {
         const left = joints[i - 1];
         const right = joints[i];
-        surface(ctx, [[left,back], [right,back], [right,front], [left,front]], theme.floor[(row * 5 + i) % theme.floor.length], '#6f452d29');
+        const plank = row * (theme.interior ? 3 : 5) + i;
+        surface(ctx, [[left,back], [right,back], [right,front], [left,front]], theme.floor[plank % theme.floor.length], '#6f452d29');
         const grain = back + (i % 2 ? 0.038 : 0.061);
         surface(ctx, [[left + (right-left) * .16,grain], [right - (right-left) * .23,grain]], null, '#fff4d84a');
       }
@@ -172,19 +174,66 @@ const roomPerspective = (() => {
     ctx.fillRect(center + 5, y + height * .53, 2.5, 8);
   }
 
+  function drawPanes(ctx, w, h, { frame, sash }) {
+    const fill = (x, y, width, height, color) => {
+      ctx.fillStyle = color;
+      ctx.fillRect(x, y, width, height);
+    };
+    // A recessed top edge and two faint streaks on the glass.
+    const tint = ctx.createLinearGradient(0, 0, 0, h);
+    tint.addColorStop(0, '#2b375966');
+    tint.addColorStop(.14, '#edf7ff22');
+    tint.addColorStop(1, '#e6f5ff12');
+    fill(0, 0, w, h, tint);
+    ctx.save();
+    ctx.transform(1, 0, -.48, 1, 0, 0);
+    fill(w * .31, 0, w * .10, h, '#ffffff35');
+    fill(w * .45, 0, w * .04, h, '#ffffff26');
+    fill(w * 1.06, 0, w * .12, h, '#ffffff27');
+    ctx.restore();
+    if (sash === 'porthole') return;
+
+    const mid = w / 2;
+    const cross = h * ({ arch: .65, lattice: .11, casement: .63, transom: .21 })[sash];
+    const bar = (x, y, width, height) => {
+      fill(x - 1, y - 1, width + 2, height + 2, frame.inner);
+      fill(x, y, width, height, frame.rim);
+    };
+    if (sash === 'lattice') {
+      for (const fraction of [.10, .41, .59, .90]) bar(w * fraction - 1.25, 0, 2.5, h);
+      bar(0, h - cross - 1.5, w, 3);
+    }
+    bar(0, cross - 2.5, w, 5);
+    bar(mid - 3.5, 0, 7, h);
+    fill(mid, cross + 3, 1, h, frame.inner);
+    fill(mid + 4, h * .73, 3, 11, frame.outer);
+    fill(mid + 5, h * .73, 2, 8, '#fbd289');
+  }
+
   function drawWindow(ctx, image, window) {
     const [x, y] = project(window.x, 0, window.top);
     const w = window.width;
     const h = windowHeight(window);
-    const { frame, frosted } = window;
+    const { frame, frosted, sash } = window;
     ctx.save();
     if (frame) {
-      const layers = [[windowFramePad, frame.outer], [8, frame.rim], [3, frame.inner]];
-      for (const [pad, color] of layers) {
+      const layer = (pad, color, offset = 0) => {
         ctx.beginPath();
-        ctx.roundRect(x - pad, y - pad, w + pad * 2, h + pad * 2, frame.corner + pad);
+        const radius = sash ? [frame.corner].flat().map(r => r < 5 ? r : r + pad) : frame.corner + pad;
+        ctx.roundRect(x - pad, y - pad + offset, w + pad * 2, h + pad * 2, radius);
         ctx.fillStyle = color;
         ctx.fill();
+      };
+      const outer = sash === 'porthole' ? sillPad : windowFramePad;
+      if (sash) layer(outer + 1, '#38274430', 5);
+      layer(outer, frame.outer);
+      if (sash === 'porthole') {
+        layer(15, frame.rim);
+        layer(6, frame.inner);
+        layer(3, frame.outer);
+      } else {
+        layer(sash ? 9 : 8, frame.rim);
+        layer(3, frame.inner);
       }
     }
     ctx.beginPath();
@@ -207,9 +256,28 @@ const roomPerspective = (() => {
     ctx.clip();
     if (frosted) frostedWindowGlass(ctx, x, y, w, h, frame);
     else ctx.drawImage(image, ...window.crop, x, y, w, h);
+    if (sash) {
+      ctx.translate(x, y);
+      drawPanes(ctx, w, h, window);
+    }
     ctx.restore();
 
-    if (frosted) {
+    if (sash === 'porthole') {
+      ctx.fillStyle = frame.inner;
+      for (let i = 0; i < 8; i++) {
+        const angle = i * Math.PI / 4;
+        ctx.beginPath();
+        ctx.arc(x + w/2 + (w/2 + 10) * Math.cos(angle), y + h/2 + (h/2 + 10) * Math.sin(angle), 2.35, 0, 2 * Math.PI);
+        ctx.fill();
+      }
+    } else if (sash) {
+      ctx.fillStyle = '#3c2c4936';
+      ctx.fillRect(x - 14, y + h + 15, w + 28, 6);
+      ctx.fillStyle = frame.outer;
+      ctx.fillRect(x - sillPad, y + h + 8, w + 2 * sillPad, 10);
+      ctx.fillStyle = frame.rim;
+      ctx.fillRect(x - 17, y + h + 8, w + 34, 6);
+    } else if (frosted) {
       ctx.fillStyle = frame.outer;
       ctx.fillRect(x - 13, y + h + 8, w + 26, 7);
       ctx.fillStyle = frame.rim;
@@ -217,11 +285,125 @@ const roomPerspective = (() => {
     }
   }
 
+  // Draw the same trim continuously around all three walls in room coordinates.
+  function interiorWall(ctx, { style, base, rail, edge }, map, rect, side) {
+    const band = (z, size, color) => rect(0, 1, z, z + size, color);
+    const post = (x, size, color) => rect(x, x + size, 13, wallHeight, color);
+    if (style === 'hanok') {
+      band(13, 22, base);
+      band(35, 4, rail);
+      band(297, 8, edge);
+      band(305, 5, rail);
+      for (const x of [0, .438, .975]) {
+        post(x, .025, edge);
+        post(x + .003, .019, base);
+        post(x + .004, .004, rail);
+        rect(x - (x ? .009 : 0), Math.min(1, x + .034), 308, 326, base);
+      }
+      band(323, 33, edge);
+      band(329, 21, base);
+      band(329, 3, rail);
+      return;
+    }
+    if (style === 'orbit') {
+      band(13, 41, base);
+      band(43, 5, rail);
+      band(54, 4, edge);
+      band(326, 30, base);
+      band(323, 4, edge);
+      for (const start of [.06, .73]) {
+        const plate = [[0, 95], [.033, 71], [.18, 71], [.21, 95],
+          [.21, 282], [.18, 306], [.033, 306], [0, 282]];
+        surface(ctx, plate.map(([x,z]) => map(start + x,z)), '#27375c66', edge);
+        rect(start + .042, start + .168, 280, 285, rail);
+        for (let i = 0; i < 4; i++) rect(start + .05 + i * .03, start + .067 + i * .03, 92, 108, base);
+      }
+      for (let i = 0; i < 3; i++) rect(.32 + i * .13, .42 + i * .13, 333, 341, rail);
+      return;
+    }
+
+    const ledge = style === 'farm' ? 93 : 72;
+    if (style === 'sky' || style === 'icing') {
+      const n = side ? 10 : style === 'sky' ? 20 : 13;
+      for (let i = 0; i < n; i++) rect(i/n, (i + .5)/n, ledge, wallHeight, '#ffffff30');
+    }
+    if (style === 'twilight') {
+      for (let row = 0; row < 4; row++) {
+        const z = 118 + row * 58;
+        for (let col = 0; col < 11; col++) {
+          const x = (col + (row % 2 ? .75 : .25))/11;
+          const star = [[0,10],[2,2],[7,0],[2,-2],[0,-10],[-2,-2],[-7,0],[-2,2]];
+          surface(ctx, star.map(([dx,dz]) => map(x + dx/floorWidth,z + dz)), '#fff0b78f');
+        }
+      }
+    }
+    if (style === 'farm') {
+      for (let i = 0; i < 9; i++) {
+        rect(i/9, (i + .5)/9, ledge, wallHeight, '#fffaf125');
+        rect(0, 1, 100 + i*28, 114 + i*28, '#fffaf125');
+      }
+    }
+    band(13, ledge - 13, base);
+    const panels = style === 'farm' ? (side ? 13 : 26) : 9;
+    for (let i = 0; i < panels; i++) {
+      const x = i / panels;
+      rect(x, x + .003, 13, ledge, edge + '85');
+      rect(x + .003, x + .006, 13, ledge, '#ffffff69');
+      if (style === 'twilight' || style === 'sky') {
+        rect(x + .013, x + .103, 20, ledge - 10, edge + '76');
+        rect(x + .016, x + .100, 23, ledge - 13, base);
+      }
+    }
+    band(ledge - 6, 11, edge);
+    band(ledge - 2, 6, rail);
+    if (style === 'icing') {
+      for (let i = 0; i < 22; i++) {
+        const hem = Array.from({length: 13}, (_, j) => map((i + j/12)/22, 338 - 22 * Math.sin(j * Math.PI / 12)));
+        surface(ctx, hem, rail, '#be79764a');
+      }
+    }
+    band(335, 21, rail);
+    band(334, 3, edge);
+    band(344, 4, style === 'farm' ? base : '#ffffff91');
+    if (side) band(13, wallHeight - 13, '#32284f12');
+  }
+
+  function interiorFloor(ctx, { interior, window }) {
+    ctx.save();
+    surface(ctx, [[0,0],[1,0],[1,1],[0,1]]);
+    ctx.clip();
+    const shade = ctx.createLinearGradient(0, backFloor, 0, backFloor + 115);
+    shade.addColorStop(0, '#35223538');
+    shade.addColorStop(.18, '#35223514');
+    shade.addColorStop(1, '#35223500');
+    ctx.fillStyle = shade;
+    ctx.fillRect(0, backFloor, width, 115);
+    if (interior.light) {
+      // A short patch of light, divided by the sash, extends away from the sill.
+      const span = window.width / (floorWidth * backScale);
+      const skew = window.x < .4 ? .16 : -.16;
+      const point = (u,v) => [window.x + span * u + skew * (v + .3), .065 + .38 * v];
+      const glow = ctx.createLinearGradient(0, backFloor, 0, backFloor + 114);
+      glow.addColorStop(0, interior.light);
+      glow.addColorStop(1, '#fffaf700');
+      for (const u of [0,.53]) for (const v of [0,.54]) {
+        surface(ctx, [point(u,v),point(u + .47,v),point(u + .47,v + .46),point(u,v + .46)], glow);
+      }
+    } else {
+      for (const x of [.025,.975]) {
+        surface(ctx, [[x-.004,0],[x+.004,0],[x+.004,1],[x-.004,1]], interior.rail);
+      }
+    }
+    ctx.restore();
+  }
+
   function wallPattern(ctx, theme, map, sideWall) {
     const { wallPattern: pattern, wallPanel: panel } = theme;
     const rectangle = (left, right, bottom, top, fill) => surface(ctx,
       [map(left,bottom), map(right,bottom), map(right,top), map(left,top)], fill);
-    if (panel) {
+    if (theme.interior) {
+      interiorWall(ctx, theme.interior, map, rectangle, sideWall);
+    } else if (panel) {
       rectangle(0, 1, 13, 48, panel.base);
       rectangle(0, 1, 48, 53, panel.edge);
       if (sideWall) {
@@ -276,6 +458,7 @@ const roomPerspective = (() => {
 
     surface(ctx, [[0,1], [1,1], [1,1,-8], [0,1,-8]], theme.floorEdge);
     drawFloor(ctx, theme);
+    if (theme.interior) interiorFloor(ctx, theme);
     const backWall = ctx.createLinearGradient(220, 100, 750, 380);
     backWall.addColorStop(0, theme.walls[0]);
     backWall.addColorStop(1, theme.walls[1]);
