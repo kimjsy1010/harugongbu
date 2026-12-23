@@ -15,10 +15,12 @@
 .dialog{max-height:calc(100dvh - 28px);overflow:auto}
 @media(max-width:700px){.children{grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:12px}.child-card{padding:14px}.portrait{height:clamp(215px,47vw,300px)}.child-card h2{font-size:21px}}
 @media(max-width:470px){.children{grid-template-columns:1fr}.portrait{height:clamp(235px,72vw,320px)}}
-/* V3: today-first, weekly history is read-only */
+/* Daily tasks and weekly overview */
 .daily-panel{border-color:#dce3fb;padding:24px}
 .daily-panel .panel-head{align-items:flex-start;flex-wrap:wrap}
 .daily-panel .panel-head p{line-height:1.6}
+.daily-panel .panel-head .daily-hint{flex-basis:100%;margin-top:0;color:#50628c;word-break:keep-all}
+.daily-panel .actions{align-items:center}
 .daily-panel .daily-task{min-height:66px}
 .daily-panel .daily-task .check{width:34px;height:34px}
 .daily-task-copy { min-width: 0; word-break: keep-all; overflow-wrap: anywhere; }
@@ -48,9 +50,20 @@
   100% { transform: scale(1); box-shadow: none; }
 }
 @media (prefers-reduced-motion: reduce) { .star-change-pop { animation: none; } }
-.daily-history .daily-task{cursor:default;opacity:1}
-.daily-history .daily-task .check{border:none;background:transparent;color:#8a95a6;font-size:14px;width:auto;min-width:34px}
-.daily-history .daily-task .check.done{background:var(--green-pale);color:var(--green);width:34px;font-size:20px}
+.daily-future .daily-task .check{border:none;background:transparent;color:#788399;font-size:14px}
+.past-check-summary {
+  display: grid;
+  gap: 5px;
+  padding: 14px 16px;
+  border-radius: 12px;
+  background: #f3f6ff;
+  color: #50628c;
+  font-size: 13px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  word-break: keep-all;
+}
+.past-check-summary strong { font-size: 16px; color: var(--ink); }
 .week-status{display:inline-flex;align-items:center;justify-content:center;min-width:29px;min-height:28px;padding:3px 7px;border-radius:8px;font-size:11px;font-weight:700;cursor:default;white-space:nowrap}
 .week-status.complete{color:var(--green);background:var(--green-pale);font-size:19px}
 .week-status.pending{color:#818b9b;background:#f0f2f6}

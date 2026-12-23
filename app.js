@@ -106,7 +106,15 @@ function setView(view, childId = null) {
   render();
   window.scrollTo(0, 0);
 }
-function selectDate(s){state.date=s;state.month=s.slice(0,7);render();}
+function selectDate(s, showTasks = false) {
+  state.date = s;
+  state.month = s.slice(0, 7);
+  render();
+  if (showTasks) {
+    app.querySelector('.daily-panel h2')?.focus({ preventScroll: true });
+    window.scrollTo(0, 0);
+  }
+}
 function monthShift(n){const [y,m]=state.month.split('-').map(Number);let d=new Date(y,m-1+n,1,12);const targetMonth=dateKey(d).slice(0,7);const max=new Date(d.getFullYear(),d.getMonth()+1,0).getDate();d.setDate(Math.min(parse(state.date).getDate(),max));state.month=targetMonth;state.date=dateKey(d);render();}
 function demoSeed(){const w=monday(today()),start=shift(w,-21);const children=[{id:'demo-first',name:'첫째',grade:'초등학교 3학년',photo:'',avatarType:'girl'},{id:'demo-second',name:'둘째',grade:'초등학교 1학년',photo:'',avatarType:'boy'}];const tasks=[{id:'d1',childId:children[0].id,subject:'수학',title:'연산 문제집 2쪽',days:[0,1,2,3,4],order:1},{id:'d2',childId:children[0].id,subject:'영어',title:'영어 단어 10개',days:[0,1,2,3,4,5,6],order:2},{id:'d3',childId:children[0].id,subject:'독서',title:'책 20쪽 읽기',days:[0,1,2,3,4,5,6],order:3},{id:'d4',childId:children[0].id,subject:'한자',title:'한자 5개 복습',days:[1,3,5],order:4},{id:'d5',childId:children[1].id,subject:'수학',title:'덧셈 문제 10개',days:[0,1,2,3,4],order:1},{id:'d6',childId:children[1].id,subject:'국어',title:'책 소리 내어 읽기',days:[0,1,2,3,4,5,6],order:2}].map(t=>({...t,type:'repeat',start,end:''}));tasks.push({id:'d7',childId:children[0].id,subject:'학교',title:'수학 단원평가 준비',type:'once',date:shift(w,3),order:5});const checks={};for(let i=-7;i<7;i++){let date=shift(w,i);if(date>today())continue;for(let j=0;j<tasks.length;j++){const t=tasks[j];if(applies(t,date)&&((i+j+20)%5!==0)&&!(date===today()&&j%2===0))checks[keyFor(t.id,date)]={taskId:t.id,childId:t.childId,date};}}return{children,tasks,checks};}
 function loadDemo(){try{const data=JSON.parse(localStorage.getItem(KEY)||'null');if(data&&Array.isArray(data.children)&&Array.isArray(data.tasks)&&data.checks){data.children=data.children.map(({emoji,...c})=>({...c,photo:validPhoto(c.photo)?c.photo:''}));return data;}}catch{}return demoSeed();}
@@ -158,17 +166,20 @@ async function readParentPin(ref) {
   return (await fb.getDocFromServer(ref)).data();
 }
 
+function sameParentPin(current, previous) {
+  return current?.salt === previous?.salt && current?.digest === previous?.digest;
+}
+
 function replaceParentPin(ref, previous, next) {
-  const unchanged = current => current?.salt === previous?.salt && current?.digest === previous?.digest;
   if (!ref) {
     return mutateDemo(data => {
-      if (!unchanged(data.parentPin)) return false;
+      if (!sameParentPin(data.parentPin, previous)) return false;
       data.parentPin = next;
       return true;
     });
   }
   return fb.runTransaction(fb.db, async transaction => {
-    if (!unchanged((await transaction.get(ref)).data())) return false;
+    if (!sameParentPin((await transaction.get(ref)).data(), previous)) return false;
     transaction.set(ref, next);
     return true;
   });
@@ -180,22 +191,28 @@ function requestParentAccess() {
   else showParentPinDialog();
 }
 
-function showParentPinDialog(changing = false) {
+function showParentPinDialog({ changing = false, pastCheck = null } = {}) {
   if (parentPinDialog.open || dialog.open || (changing && !parentUnlocked)) return;
   const mode = state.mode;
   const account = user?.uid;
   const ref = mode === 'cloud' ? cloudPath('checks', PARENT_PIN_DOC_ID) : null;
+  const actionText = pastCheck ? (pastCheck.completed ? '완료로 표시' : '완료 취소') : changing ? '저장' : '들어가기';
   const pinField = (name, label) => `<label class="field"><span>${label}</span>
     <input name="${name}" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4"
       required autocomplete="off" aria-describedby="parent-pin-status"></label>`;
   parentPinDialog.innerHTML = `<form novalidate>
     <h2 id="parent-pin-title">${changing ? '부모 관리 PIN 변경' : '부모 관리 PIN 입력'}</h2>
+    ${pastCheck ? `<div class="past-check-summary">
+      <span>${e(selectedChild().name)} · ${parse(pastCheck.date).getFullYear()}년 ${dateLabel(pastCheck.date)}</span>
+      <strong>${e(pastCheck.task.subject)} · ${e(pastCheck.task.title)}</strong>
+      ${pastCheck.completed ? '이 과제를 완료로 표시할까요?' : '이 과제의 완료 표시를 취소할까요?'}
+    </div>` : ''}
     ${pinField('current', changing ? '현재 PIN' : 'PIN 4자리')}
     ${changing ? pinField('next', '새 PIN 4자리') + pinField('repeat', '새 PIN 다시 입력') : ''}
     <p id="parent-pin-status" class="profile-status" role="status"></p>
     <div class="form-actions">
-      <button type="button" class="btn" data-action="close-parent-pin">취소</button>
-      <button type="submit" class="btn primary">${changing ? '저장' : '들어가기'}</button>
+      <button type="button" class="btn" data-action="close-parent-pin">${pastCheck ? '닫기' : '취소'}</button>
+      <button type="submit" class="btn primary">${actionText}</button>
     </div>
   </form>`;
   const form = parentPinDialog.querySelector('form');
@@ -225,6 +242,12 @@ function showParentPinDialog(changing = false) {
       if (!matches) {
         current.select();
         return message('PIN이 맞지 않아요. 다시 입력해 주세요.', true);
+      }
+      if (pastCheck) {
+        // This approval is only for the change displayed here. Never unlock the admin page.
+        parentPinDialog.close();
+        await applyTaskCheck(pastCheck, { stored });
+        return;
       }
       if (changing) {
         const salt = hex(crypto.getRandomValues(new Uint8Array(16)));
@@ -313,6 +336,10 @@ function weeklyBonusAmount(child, weekStart) {
   return Number.isSafeInteger(award) ? award : 0;
 }
 
+function weeklyBonusRate(child, weekStart) {
+  return child.weeklyBonusRates?.[weekStart] ?? WEEKLY_BONUS_STARS;
+}
+
 function otherPlanChecks(tasks, task, date, includeWeek) {
   const dates = includeWeek ? week(date) : [date];
   const plan = tasks.filter(item => item.childId === task.childId);
@@ -338,7 +365,11 @@ function checkChange(child, task, date, previous, completed, earns = {}) {
   const paidDaily = child.dailyBonuses?.[date] ?? 0;
   const paidWeekly = weeklyBonusAmount(child, weekStart);
   const dailyAward = completed ? paidDaily || (earns.daily ? DAILY_BONUS_STARS : 0) : 0;
-  const weeklyAward = completed ? paidWeekly || (earns.weekly ? WEEKLY_BONUS_STARS : 0) : 0;
+  const weeklyAward = completed ? paidWeekly || (earns.weekly ? weeklyBonusRate(child, weekStart) : 0) : 0;
+  // Restoring an older week must not upgrade its original bonus to today's rate.
+  if (!completed && paidWeekly && paidWeekly !== WEEKLY_BONUS_STARS) {
+    fields.weeklyBonusRates = { ...child.weeklyBonusRates, [weekStart]: paidWeekly };
+  }
   const dailyBonusDelta = dailyAward - paidDaily;
   const weeklyBonusDelta = weeklyAward - paidWeekly;
   const taskDelta = (Number(completed) - Number(wasStarAwarded(previous))) * STARS_PER_TASK;
@@ -362,19 +393,30 @@ function checkChange(child, task, date, previous, completed, earns = {}) {
   };
 }
 
-async function saveTaskCheck(task, date, completed) {
+class CheckConflict extends Error {}
+
+async function saveTaskCheck({ task, date, completed }, approval) {
   const key = keyFor(task.id, date);
+  function validate(child, currentTask, currentPin) {
+    // Check the approved task and PIN again inside the write in case another device changed them.
+    if (approval && !sameParentPin(currentPin, approval.stored))
+      throw new CheckConflict('부모 관리 PIN이 바뀌었어요. 새 PIN으로 다시 확인해 주세요.');
+    if (approval ? date >= today() : date !== today())
+      throw new CheckConflict('날짜가 바뀌었어요. 다시 확인해 주세요.');
+    if (!child || currentTask?.childId !== task.childId || !applies(currentTask, date) ||
+        currentTask.title !== task.title || currentTask.subject !== task.subject)
+      throw new CheckConflict('학습 계획이 바뀌었어요. 과제를 다시 확인해 주세요.');
+  }
   if (state.mode === 'demo') {
     return mutateDemo(data => {
       const child = data.children.find(item => item.id === task.childId);
       const currentTask = data.tasks.find(item => item.id === task.id);
-      if (!child || currentTask?.childId !== child.id || !applies(currentTask, date))
-        throw new Error('학습 과제를 찾을 수 없습니다.');
+      validate(child, currentTask, data.parentPin);
       const previous = data.checks[key];
       const includeWeek = !weeklyBonusAmount(child, monday(date));
       let earns;
       if (completed) {
-        const checks = otherPlanChecks(data.tasks, currentTask, date, includeWeek)
+        const checks = otherPlanChecks(data.tasks, task, date, includeWeek)
           .map(check => ({ ...check, record: data.checks[check.key] }));
         earns = earnedBonuses(checks, date, includeWeek);
       }
@@ -390,14 +432,15 @@ async function saveTaskCheck(task, date, completed) {
   const checkRef = fb.doc(checksRef, key);
   const childRef = cloudPath('children', task.childId);
   const taskRef = cloudPath('tasks', task.id);
+  const pinRef = approval && fb.doc(checksRef, PARENT_PIN_DOC_ID);
   return fb.runTransaction(fb.db, async transaction => {
-    const [checkDoc, childDoc, taskDoc] = await Promise.all([
-      transaction.get(checkRef), transaction.get(childRef), transaction.get(taskRef)
+    const [checkDoc, childDoc, taskDoc, pinDoc] = await Promise.all([
+      transaction.get(checkRef), transaction.get(childRef), transaction.get(taskRef),
+      pinRef && transaction.get(pinRef)
     ]);
     const currentTask = taskDoc.data();
-    if (!childDoc.exists() || currentTask?.childId !== task.childId || !applies(currentTask, date))
-      throw new Error('학습 과제를 찾을 수 없습니다.');
     const child = childDoc.data();
+    validate(child, currentTask, pinDoc?.data());
     const previous = checkDoc.data();
     if (isComplete(previous) === completed) return null;
     const includeWeek = !weeklyBonusAmount(child, monday(date));
@@ -405,7 +448,7 @@ async function saveTaskCheck(task, date, completed) {
     if (completed) {
       const plans = await fb.getDocsFromServer(fb.query(tasksRef, fb.where('childId', '==', task.childId)));
       const tasks = plans.docs.map(doc => ({ ...doc.data(), id: doc.id }));
-      const checks = await Promise.all(otherPlanChecks(tasks, currentTask, date, includeWeek).map(async check => {
+      const checks = await Promise.all(otherPlanChecks(tasks, task, date, includeWeek).map(async check => {
         const doc = await transaction.get(fb.doc(checksRef, check.key));
         return { ...check, record: doc.data() };
       }));
@@ -418,29 +461,40 @@ async function saveTaskCheck(task, date, completed) {
   });
 }
 
-async function toggle(taskId, date) {
-  if (state.view !== 'child' || date !== state.date || date !== today()) {
-    notify('오늘 날짜의 공부만 체크할 수 있어요.');
-    return;
-  }
+function toggle(taskId, date) {
+  const now = today();
+  if (state.view !== 'child' || date !== state.date || date > now) return;
   const task = state.tasks.find(item => item.id === taskId);
   if (!task || task.childId !== state.childId || !applies(task, date)) return;
+  if (pendingChecks.has(keyFor(taskId, date))) return;
+  const request = { task, date, completed: !done(taskId, date) };
+  if (date < now) return showParentPinDialog({ pastCheck: request });
+  return applyTaskCheck(request);
+}
+
+async function applyTaskCheck(request, approval) {
+  const { task, date } = request;
+  const taskId = task.id;
+  if (state.view !== 'child' || state.childId !== task.childId || state.date !== date) return;
   const key = keyFor(taskId, date);
   if (pendingChecks.has(key)) return;
-  const completed = !done(taskId, date);
   pendingChecks.add(key);
   render();
   let change;
   try {
-    change = await saveTaskCheck(task, date, completed);
+    change = await saveTaskCheck(request, approval);
+    if (!change && approval) notify('이미 반영된 기록이에요.');
     const child = selectedChild();
     if (change && state.view === 'child' && child?.id === task.childId && date === today()) {
       if (change.completedPlan) celebrateNewStreak(child, date);
       else if (!change.record.completed) clearStreakCelebration();
     }
   } catch (err) {
-    notify('저장하지 못했어요. 다시 눌러 주세요.');
-    console.error(err);
+    if (err instanceof CheckConflict) notify(err.message);
+    else {
+      notify('저장하지 못했어요. 다시 눌러 주세요.');
+      console.error(err);
+    }
   } finally {
     pendingChecks.delete(key);
     render();
@@ -527,41 +581,42 @@ function renderHome(){const date=today();app.innerHTML=`<div class="wrap"><div c
 function renderCalendar(c){const [y,m]=state.month.split('-').map(Number),first=`${state.month}-01`,start=monday(first),last=new Date(y,m,0,12).getDate(),end=shift(first,last-1);const days=[];let cursor=start;while(cursor<=end||dayIndex(cursor)!==0){days.push(cursor);cursor=shift(cursor,1);}return `<section class="panel"><div class="panel-head"><h2>월간 달력</h2><div class="month-nav"><button class="arrow" data-action="month" data-n="-1" aria-label="이전 달">‹</button><strong>${y}년 ${m}월</strong><button class="arrow" data-action="month" data-n="1" aria-label="다음 달">›</button></div></div><div class="calendar">${DAYS.map(d=>`<div class="weekday">${d}</div>`).join('')}${days.map(d=>{let n=count(c.id,[d]);const cls=[d.slice(0,7)!==state.month?'other':'',d===state.date?'selected':'',d===today()?'today':'',n.total? n.complete===n.total?'complete':n.complete?'partial':d<=today()?'pending':'':''].join(' ');return `<button class="day ${cls}" data-action="date" data-date="${d}" aria-pressed="${d===state.date}" aria-label="${dateLabel(d)}, ${n.complete}/${n.total} 완료"><span class="day-number">${parse(d).getDate()}</span><span class="day-status">${n.total?`${n.complete}/${n.total}`:'&nbsp;'}</span></button>`;}).join('')}</div><div class="legend"><span><i class="dot green"></i>모두 완료</span><span><i class="dot amber"></i>일부 완료</span><span><i class="dot gray"></i>미완료</span><button class="btn tiny ghost" data-action="today" style="margin-left:auto">오늘</button></div></section>`;}
 function renderDaily(child) {
   const date = state.date;
-  const isToday = date === today();
-  const future = date > today();
+  const now = today();
+  const isToday = date === now;
+  const future = date > now;
   const daily = count(child.id, [date]);
   const dailyBonus = child.dailyBonuses?.[date];
   const bonusNote = dailyBonus ? `하루 보너스 별 <strong>${dailyBonus}개</strong>를 받았어요! ★` :
     `하루 계획을 모두 달성하면 <strong>보너스 별 ${DAILY_BONUS_STARS}개</strong>를 더 받을 수 있어요.`;
   const heading = isToday ? '오늘의 공부' : future ? '학습 계획' : '학습 기록';
   const description = isToday ? '공부를 마친 뒤 하나씩 눌러 체크해요.' :
-    future ? '아직 공부할 날짜가 아니에요. 계획만 볼 수 있어요.' : '지난 날짜의 기록이에요. 오늘의 공부만 체크할 수 있어요.';
+    future ? '아직 공부할 날짜가 아니에요. 계획만 볼 수 있어요.' : '부모 관리 PIN으로 체크하거나 취소할 수 있어요.';
   const rows = tasksFor(child.id, date).map(task => {
     const key = keyFor(task.id, date);
     const check = state.checks[key];
     const checked = isComplete(check);
-    const status = checked ? '완료' : future ? '예정' : '미완료';
     const css = `daily-task${checked ? ' complete' : ''}`;
     const content = `
-      <span class="check${checked ? ' done' : ''}" aria-hidden="true">${isToday || checked ? '✓' : status}</span>
+      <span class="check${checked ? ' done' : ''}" aria-hidden="true">${future ? '예정' : '✓'}</span>
       <span class="daily-task-copy"><span class="subject">${e(task.subject)}</span>
         <span class="daily-title">${e(task.title)}</span>
-        ${isToday ? '' : `<span class="subject">${status}</span>`}
       </span>`;
-    if (!isToday) return `<div class="${css}">${content}</div>`;
+    if (future) return `<div class="${css}">${content}</div>`;
     const reward = checked && wasStarAwarded(check) ? taskStarBadge(STARS_PER_TASK) : '';
     return `<button type="button" class="${css}" data-action="toggle" data-id="${e(task.id)}"
-      data-date="${date}" aria-pressed="${checked}" ${pendingChecks.has(key) ? 'disabled' : ''}>${content}${reward}</button>`;
+      data-date="${date}" aria-pressed="${checked}" ${isToday ? '' : 'aria-haspopup="dialog"'}
+      ${pendingChecks.has(key) ? 'disabled' : ''}>${content}${reward}</button>`;
   }).join('');
-  return `<section class="panel daily-panel${isToday ? '' : ' daily-history'}">
+  return `<section class="panel daily-panel${future ? ' daily-future' : ''}">
     <div class="panel-head">
-      <div><small>${dateLabel(date)}</small><h2>${heading}</h2><p>${description}</p></div>
+      <div><small>${dateLabel(date)}</small><h2 tabindex="-1">${heading}</h2>${isToday ? `<p>${description}</p>` : ''}</div>
       <div class="actions"><span class="badge-count">${daily.complete}/${daily.total} 완료</span>
         ${isToday ? '' : '<button class="btn tiny ghost" data-action="today">오늘로 돌아가기</button>'}
       </div>
+      ${!isToday && rows ? `<p class="daily-hint">${description}</p>` : ''}
     </div>
     ${rows ? `<div class="daily-list">${rows}</div>${bar(daily.pct)}` : '<div class="empty">이날은 계획된 공부가 없어요.</div>'}
-    ${dailyBonus || (isToday && daily.total > 0) ? `<p class="summary-note">${bonusNote}</p>` : ''}
+    ${dailyBonus || (!future && daily.total > 0) ? `<p class="summary-note">${bonusNote}</p>` : ''}
   </section>`;
 }
 function weekStatus(t,d){
@@ -588,11 +643,11 @@ function renderChild(){
  const weeklyBonus = weeklyBonusAmount(c, dates[0]);
  const weeklyBonusNote = weeklyBonus
    ? `주간 보너스 별 <strong>${weeklyBonus}개</strong>를 받았어요! ★`
-   : `주간 계획을 모두 달성하면 <strong>보너스 별 ${WEEKLY_BONUS_STARS}개</strong>를 더 받을 수 있어요.`;
- app.innerHTML=`<div class="wrap"><button class="back" data-action="home">← 홈으로</button><div class="child-heading room-heading">${profileImage(c, 'avatar')}<div class="room-title"><h1 tabindex="-1">${e(c.name)}의 공부방</h1><p>${e(c.grade||'나의 학습 계획')} · 오늘 할 공부를 하나씩 체크해요.</p></div><div class="room-actions">${dailyStreakCard(c)}<button type="button" class="bank-entry" data-action="open-bank" aria-haspopup="dialog" aria-labelledby="study-bank-title" aria-describedby="study-bank-caption">
+   : `주간 계획을 모두 달성하면 <strong>보너스 별 ${weeklyBonusRate(c, dates[0])}개</strong>를 더 받을 수 있어요.`;
+ app.innerHTML=`<div class="wrap"><button class="back" data-action="home">← 홈으로</button><div class="child-heading room-heading">${profileImage(c, 'avatar')}<div class="room-title"><h1 tabindex="-1">${e(c.name)}의 공부방</h1><p>${e(c.grade||'나의 학습 계획')} · ${state.date === today() ? '오늘 할 공부를 하나씩 체크해요.' : '달력에서 확인할 날짜를 골라요.'}</p></div><div class="room-actions">${dailyStreakCard(c)}<button type="button" class="bank-entry" data-action="open-bank" aria-haspopup="dialog" aria-labelledby="study-bank-title" aria-describedby="study-bank-caption">
    <span class="bank-entry-icon" aria-hidden="true">🏦</span>
    <span class="bank-entry-copy"><strong id="study-bank-title">별빛 은행</strong><small id="study-bank-caption">저금하고 <span>이자 받기</span></small></span>
- </button>${starBadge(c)}</div></div><div class="study-room-top">${renderDaily(c)}${renderRoomPanel(c)}</div><div class="top-grid">${renderCalendar(c)}<section class="panel week-metrics"><div><div class="panel-head"><h2>주간 학습 현황</h2></div><small>${shortDate(dates[0])} ~ ${shortDate(dates[6])} · 월~일</small><div class="big-stat">${n.total?n.pct+'%':'–'}</div><strong>주간 계획 달성률</strong>${bar(n.pct)}<p class="summary-note">${n.total?(n.complete===n.total?'모든 공부를 완료했어요!':`선택한 주의 전체 계획 ${n.total}개 중 ${n.complete}개 완료했어요.`):'선택한 주에는 등록된 공부가 없어요.'}</p><p class="summary-note">${weeklyBonusNote}</p></div><div class="stats"><div class="stat"><strong>${n.complete}</strong><small>완료</small></div><div class="stat"><strong>${n.total}</strong><small>전체 계획</small></div><div class="stat"><strong>${n.total-n.complete}</strong><small>남은 계획</small></div></div></section></div><section class="panel week-panel"><div class="panel-head"><div><h2>주간 학습 대시보드</h2><p>한 주의 공부 기록을 확인해요. 완료 체크는 오늘의 공부에서만 할 수 있어요.</p></div><div class="week-nav"><button class="arrow" data-action="week" data-n="-7" aria-label="이전 주">‹</button><strong>${shortDate(dates[0])} ~ ${shortDate(dates[6])}</strong><button class="arrow" data-action="week" data-n="7" aria-label="다음 주">›</button></div></div>${rows.length?`<div class="table-scroll"><table class="week-table"><thead><tr><th>학습 과제</th>${dates.map((d,i)=>`<th class="${d===state.date?'selected-col':''}"><button class="day-header" data-action="date" data-date="${d}">${DAYS[i]}<small>${shortDate(d)}</small></button></th>`).join('')}</tr></thead><tbody>${rows.map(t=>`<tr><td><span class="subject">${e(t.subject)}</span><span class="task-name">${e(t.title)}</span></td>${dates.map(d=>`<td class="${d===state.date?'selected-col':''}">${weekStatus(t,d)}</td>`).join('')}</tr>`).join('')}<tr class="foot-row"><td>일일 달성 현황</td>${dates.map(d=>{let x=count(c.id,[d]);return `<td class="${d===state.date?'selected-col':''}">${x.total?`${x.complete}/${x.total}`:'–'}</td>`;}).join('')}</tr></tbody></table></div><div class="legend"><span>✓ 완료</span><span>미완료: 공부하지 않은 계획</span><span>예정: 미래 계획</span><span>– 계획 없음</span></div>`:'<div class="empty">이 주의 학습 계획이 없어요.</div>'}</section></div>`;
+ </button>${starBadge(c)}</div></div><div class="study-room-top">${renderDaily(c)}${renderRoomPanel(c)}</div><div class="top-grid">${renderCalendar(c)}<section class="panel week-metrics"><div><div class="panel-head"><h2>주간 학습 현황</h2></div><small>${shortDate(dates[0])} ~ ${shortDate(dates[6])} · 월~일</small><div class="big-stat">${n.total?n.pct+'%':'–'}</div><strong>주간 계획 달성률</strong>${bar(n.pct)}<p class="summary-note">${n.total?(n.complete===n.total?'모든 공부를 완료했어요!':`선택한 주의 전체 계획 ${n.total}개 중 ${n.complete}개 완료했어요.`):'선택한 주에는 등록된 공부가 없어요.'}</p><p class="summary-note">${weeklyBonusNote}</p></div><div class="stats"><div class="stat"><strong>${n.complete}</strong><small>완료</small></div><div class="stat"><strong>${n.total}</strong><small>전체 계획</small></div><div class="stat"><strong>${n.total-n.complete}</strong><small>남은 계획</small></div></div></section></div><section class="panel week-panel"><div class="panel-head"><div><h2>주간 학습 대시보드</h2><p>날짜를 누르면 그날의 공부가 열려요. 지난 기록을 바꾸려면 부모 관리 PIN이 필요해요.</p></div><div class="week-nav"><button class="arrow" data-action="week" data-n="-7" aria-label="이전 주">‹</button><strong>${shortDate(dates[0])} ~ ${shortDate(dates[6])}</strong><button class="arrow" data-action="week" data-n="7" aria-label="다음 주">›</button></div></div>${rows.length?`<div class="table-scroll"><table class="week-table"><thead><tr><th>학습 과제</th>${dates.map((d,i)=>`<th class="${d===state.date?'selected-col':''}"><button class="day-header" data-action="date" data-date="${d}">${DAYS[i]}<small>${shortDate(d)}</small></button></th>`).join('')}</tr></thead><tbody>${rows.map(t=>`<tr><td><span class="subject">${e(t.subject)}</span><span class="task-name">${e(t.title)}</span></td>${dates.map(d=>`<td class="${d===state.date?'selected-col':''}">${weekStatus(t,d)}</td>`).join('')}</tr>`).join('')}<tr class="foot-row"><td>일일 달성 현황</td>${dates.map(d=>{let x=count(c.id,[d]);return `<td class="${d===state.date?'selected-col':''}">${x.total?`${x.complete}/${x.total}`:'–'}</td>`;}).join('')}</tr></tbody></table></div><div class="legend"><span>✓ 완료</span><span>미완료: 공부하지 않은 계획</span><span>예정: 미래 계획</span><span>– 계획 없음</span></div>`:'<div class="empty">이 주의 학습 계획이 없어요.</div>'}</section></div>`;
 }
 function renderAdmin(){app.innerHTML=`<div class="wrap"><button class="back" data-action="home">← 홈으로</button><div class="intro"><h1>부모 관리자</h1><p>아이를 등록하고, 반복하거나 특정 날짜에 할 공부를 설정해요.</p></div><section class="panel"><div class="panel-head"><h2>등록된 아동</h2><div class="actions"><button class="btn" data-action="change-parent-pin">PIN 변경</button><button class="btn primary" data-action="add-child">+ 아동 추가</button></div></div>${state.children.map(c=>`<div class="admin-card"><div class="admin-child">${profileImage(c, 'avatar')}<div><h3>${e(c.name)}</h3><small>${e(c.grade||'학년 미설정')}</small></div></div><div class="actions"><button class="btn tiny ghost" data-action="plans" data-id="${e(c.id)}">학습 계획 관리</button><button class="btn tiny" data-action="edit-child" data-id="${e(c.id)}">정보 수정</button><button class="btn tiny danger" data-action="delete-child" data-id="${e(c.id)}">삭제</button></div></div>`).join('')||'<div class="empty">등록된 아동이 없습니다.</div>'}</section></div>`;}
 function renderPlans(){let c=selectedChild(),repeat=state.tasks.filter(t=>t.childId===c.id&&t.type==='repeat').sort(sortTasks),once=state.tasks.filter(t=>t.childId===c.id&&t.type==='once').sort((a,b)=>a.date.localeCompare(b.date));app.innerHTML=`<div class="wrap"><button class="back" data-action="admin">← 부모 관리자</button><div class="child-heading">${profileImage(c, 'avatar')}<div><h1>${e(c.name)}의 학습 계획</h1><p>반복 과제와 일회성 과제를 관리해요.</p></div></div><div class="notice">과제를 수정하면 과거 달력에도 변경된 계획이 반영될 수 있습니다. 완료 기록은 과제 ID에 연결되어 저장됩니다.</div><section class="panel"><div class="panel-head"><h2>요일별 반복 과제</h2><button class="btn primary" data-action="add-task" data-type="repeat">+ 과제 추가</button></div>${repeat.length?`<div class="table-scroll"><table class="plan-table"><thead><tr><th>학습 과제</th>${DAYS.map(d=>`<th>${d}</th>`).join('')}<th>관리</th></tr></thead><tbody>${repeat.map(t=>`<tr><td><span class="subject">${e(t.subject)}</span><strong>${e(t.title)}</strong><div><small>${e(t.start)} ~ ${e(t.end||'계속')}</small></div></td>${DAYS.map((_,i)=>`<td>${t.days.includes(i)?'<span class="plan-mark">●</span>':'–'}</td>`).join('')}<td><div class="actions"><button class="btn tiny" data-action="edit-task" data-id="${e(t.id)}">수정</button><button class="btn tiny danger" data-action="delete-task" data-id="${e(t.id)}">삭제</button></div></td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">반복 과제가 없습니다.</div>'}</section><section class="panel"><div class="panel-head"><h2>특정 날짜 과제</h2><button class="btn primary" data-action="add-task" data-type="once">+ 과제 추가</button></div>${once.map(t=>`<div class="one-time"><div><small>${e(t.date)} · ${e(t.subject)}</small><h3>${e(t.title)}</h3></div><div class="actions"><button class="btn tiny" data-action="edit-task" data-id="${e(t.id)}">수정</button><button class="btn tiny danger" data-action="delete-task" data-id="${e(t.id)}">삭제</button></div></div>`).join('')||'<div class="empty">특정 날짜에 등록한 과제가 없습니다.</div>'}</section></div>`;}
@@ -1148,17 +1203,17 @@ document.addEventListener('click', async event => {
   switch (action) {
     case 'home': if (state.mode) setView('home'); break;
     case 'admin': requestParentAccess(); break;
-    case 'change-parent-pin': showParentPinDialog(true); break;
+    case 'change-parent-pin': showParentPinDialog({ changing: true }); break;
     case 'close-parent-pin': parentPinDialog.close(); break;
     case 'child': setView('child', id); break;
     case 'plans': setView('plans', id); break;
     case 'demo': startDemo(); break;
     case 'google': await googleLogin(); break;
     case 'logout': await logout(); break;
-    case 'date': selectDate(date); break;
+    case 'date': selectDate(date, true); break;
     case 'month': monthShift(Number(n)); break;
     case 'week': selectDate(shift(state.date, Number(n))); break;
-    case 'today': selectDate(today()); break;
+    case 'today': selectDate(today(), true); break;
     case 'toggle': await toggle(id, date); break;
     case 'add-child': childDialog(); break;
     case 'edit-child': childDialog(id); break;
